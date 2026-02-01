@@ -1,93 +1,162 @@
 package com.xiaodada.pay.controller.utils;
 
 import com.xiaodada.pay.intf.constants.RedisConstant;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import redis.clients.jedis.Jedis;
-import redis.clients.jedis.JedisPool;
-import redis.clients.jedis.JedisPoolConfig;
-import redis.clients.jedis.SetParams;
+import com.xiaodada.pay.intf.utils.JsonUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Component;
+import redis.clients.jedis.*;
+import redis.clients.jedis.params.SetParams;
 
+import javax.annotation.PostConstruct;
+import java.util.List;
+
+@Component
+@Slf4j
 public class RedisUtils {
 
-    private static final Logger log = LoggerFactory.getLogger(RedisUtils.class);
+    private final RedisConstant redisConstant;
+    private JedisPool pool;
 
-    private static volatile JedisPool jedisPool;
+    public RedisUtils(RedisConstant redisConstant) {
+        this.redisConstant = redisConstant;
+    }
 
-    private RedisUtils() {}
+    // redis过期时间(秒)
+    public static final int EXRP_ONE_MINITE = 60;
+    public static final int EXRP_ONE_HOUR = 60 * 60;
+    public static final int EXRP_ONE_DAY = 60 * 60 * 24;
+    public static final int EXRP_ONE_MONTH = 60 * 60 * 24 * 30;
 
-    private static JedisPool getPool() {
-        if (jedisPool != null) {
-            return jedisPool;
-        }
+    @PostConstruct
+    public void init() {
+        try {
+            // 你原逻辑：dev 不连
+            if (StringUtils.equalsIgnoreCase(redisConstant.getEnvName(), "dev")) {
+                log.warn("RedisUtils init skipped because envName=dev");
+                return;
+            }
 
-        synchronized (RedisUtils.class) {
-            if (jedisPool != null) {
-                return jedisPool;
+            if (StringUtils.isBlank(redisConstant.getIp()) || redisConstant.getPort() == null) {
+                log.warn("RedisUtils init skipped because redis.ip/redis.port not set");
+                return;
             }
 
             JedisPoolConfig config = new JedisPoolConfig();
-            config.setMaxTotal(1024);
-            config.setMaxIdle(200);
-            config.setMinIdle(0);
-            config.setMaxWaitMillis(10_000);
+            config.setMaxIdle(redisConstant.getMaxIdle());
+            config.setMaxWaitMillis(redisConstant.getMaxWaitTime());
+            config.setTestOnBorrow(true);
 
-            String host = RedisConstant.hostName;
-            int port = RedisConstant.port;
-            int timeoutMs = 10_000;
-            String password = RedisConstant.auth;
+            String auth = redisConstant.getAuth();
+            int timeout = redisConstant.getTimeOut();
 
-            if (password == null || password.trim().isEmpty()) {
-                jedisPool = new JedisPool(config, host, port, timeoutMs);
+            if (StringUtils.isBlank(auth)) {
+                pool = new JedisPool(config, redisConstant.getIp(), redisConstant.getPort(), timeout);
             } else {
-                jedisPool = new JedisPool(config, host, port, timeoutMs, password);
+                pool = new JedisPool(config, redisConstant.getIp(), redisConstant.getPort(), timeout, auth);
             }
 
-            return jedisPool;
+            log.info("RedisUtils init OK: {}:{}", redisConstant.getIp(), redisConstant.getPort());
+        } catch (Exception e) {
+            log.error("RedisUtils init failed", e);
         }
     }
 
-    public static Jedis getJedis() {
-        return getPool().getResource();
-    }
-
-    public static void close(Jedis jedis) {
-        if (jedis != null) {
-            try {
-                jedis.close();
-            } catch (Exception e) {
-                log.warn("failed to close jedis", e);
-            }
+    private Jedis getJedisOrThrow() {
+        if (pool == null) {
+            throw new IllegalStateException("JedisPool not initialized. Check redis.* config and envName.");
         }
+        return pool.getResource();
     }
 
-    public static String get(String key) {
-        try (Jedis jedis = getJedis()) {
-            return jedis.get(key);
-        }
-    }
+    /** set Object（依赖你项目里的 JsonUtils/JsonUtil） */
+    public boolean set(String key, Object obj, int seconds) {
+        // 这里按你项目实际的 JSON 工具改：
+        String value = JsonUtils.toStr(obj);
 
-    public static String set(String key, String value, int seconds) {
-        try (Jedis jedis = getJedis()) {
-            String ret = jedis.set(key, value);
-            if (seconds > 0) {
+        try (Jedis jedis = getJedisOrThrow()) {
+            String code = jedis.set(key, value);
+            if ("OK".equalsIgnoreCase(code)) {
                 jedis.expire(key, seconds);
+                return true;
             }
-            return ret;
+            return false;
+        } catch (Exception e) {
+            log.error("redis set(Object) error, key={}", key, e);
+            return false;
         }
     }
 
-    public static boolean setNxEx(String key, String value, int seconds) {
-        try (Jedis jedis = getJedis()) {
-            SetParams params = new SetParams().nx().ex(seconds);
-            String ret = jedis.set(key, value, params);
-            return "OK".equals(ret);
+    public boolean set(String key, String value, int seconds) {
+        try (Jedis jedis = getJedisOrThrow()) {
+            String code = jedis.set(key, value);
+            if ("OK".equalsIgnoreCase(code)) {
+                jedis.expire(key, seconds);
+                return true;
+            }
+            return false;
+        } catch (Exception e) {
+            log.error("redis set(String) error, key={}", key, e);
+            return false;
         }
     }
 
-    public static long del(String key) {
-        try (Jedis jedis = getJedis()) {
-            return jedis.del(key);
+    public boolean remove(String key) {
+        try (Jedis jedis = getJedisOrThrow()) {
+            Long code = jedis.del(key);
+            return code != null && code >= 1;
+        } catch (Exception e) {
+            log.error("redis remove error, key={}", key, e);
+            return false;
+        }
+    }
+
+    public String get(String key) {
+        try (Jedis jedis = getJedisOrThrow()) {
+            return jedis.get(key);
+        } catch (Exception e) {
+            log.error("redis get error, key={}", key, e);
+            return null;
+        }
+    }
+
+    public <T> T get(String key, Class<T> clazz) {
+        try (Jedis jedis = getJedisOrThrow()) {
+            String value = jedis.get(key);
+            // return JsonUtils.convert(value, clazz);
+            return (T) JsonUtils.convert(value, clazz);
+        } catch (Exception e) {
+            log.error("redis get(Class) error, key={}", key, e);
+            return null;
+        }
+    }
+
+    public <T> List<T> getList(String key, Class<T> clazz) {
+        try (Jedis jedis = getJedisOrThrow()) {
+            String value = jedis.get(key);
+            // return JsonUtils.toList(value, clazz);
+            return JsonUtils.toList(value, clazz);
+        } catch (Exception e) {
+            log.error("redis getList error, key={}", key, e);
+            return null;
+        }
+    }
+
+    /** 原子锁：NX + EX */
+    public boolean tryLock(String key, int seconds) {
+        try (Jedis jedis = getJedisOrThrow()) {
+            String result = jedis.set(key, "1", SetParams.setParams().nx().ex(seconds));
+            return "OK".equalsIgnoreCase(result);
+        } catch (Exception e) {
+            log.error("tryLock error, key={}", key, e);
+            return false;
+        }
+    }
+
+    /** Lua 执行 */
+    public Object eval(String script, List<String> keys, List<String> args) {
+        try (Jedis jedis = getJedisOrThrow()) {
+            return jedis.eval(script, keys, args);
         }
     }
 }
