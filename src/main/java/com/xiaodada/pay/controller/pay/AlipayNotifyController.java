@@ -111,13 +111,17 @@ public class AlipayNotifyController extends BaseController {
             log.warn("notify sign invalid, tradeNo={}, sign={}", tradeNo, params.get("sign"));
             return FAIL;
         }
+
+        // 校验商户ID
         String appId = params.get("app_id");
-        if (StringUtils.isNotBlank(alipayProperties.getAppId())
-                && StringUtils.isNotBlank(appId)
-                && !StringUtils.equals(appId, alipayProperties.getAppId())) {
-            log.error("notify app_id mismatch, tradeNo={}, appId={}", tradeNo, appId);
-            return SUCCESS;
+        String cfgAppId = alipayProperties.getAppId();
+        if (StringUtils.isNotBlank(cfgAppId)) {
+            if (!StringUtils.equals(appId, cfgAppId)) {
+                log.error("notify app_id mismatch, tradeNo={}, appId={}, expect={}", tradeNo, appId, cfgAppId);
+                return FAIL; // 更合理
+            }
         }
+
 
         // 4) 幂等：AsynIn 已存在就直接 SUCCESS
         PayChannelAudit already = payChannelService.loadByTradeNoAndSource(tradeNo, PaySourceEnum.AsynIn);
@@ -126,15 +130,26 @@ public class AlipayNotifyController extends BaseController {
             return SUCCESS;
         }
 
-        // Redis 3s幂等锁
+        // Redis 10s幂等锁
         String lockKey = String.format("pay:notify:alipay:%s:%s", redisConstant.getEnvName(), tradeNo);
-        boolean lockOk = redisUtils.setNxEx(lockKey, "1", 3);
+        boolean lockOk = redisUtils.setNxEx(lockKey, "1", 10);
         log.info("redis host={}, port={}, env={}", redisConstant.getIp(), redisConstant.getPort(), redisConstant.getEnvName());
-        log.info("notify lock ok, lockkey={}, tradeNo={}", lockKey, tradeNo);
+        log.info("notify try lock, lockkey={}, tradeNo={}", lockKey, tradeNo);
         if (!lockOk) {
-            log.info("notify lock hit, tradeNo={}", tradeNo);
-            return SUCCESS;
+            log.info("notify lock hit, tradeNo={}, lockKey={}", tradeNo, lockKey);
+
+            // 4.1 抢锁失败的线程再查一次 AsynIn
+            PayChannelAudit again = payChannelService.loadByTradeNoAndSource(tradeNo, PaySourceEnum.AsynIn);
+            if (again != null) {
+                log.info("notify idempotent hit after lock fail, tradeNo={}", tradeNo);
+                return SUCCESS;
+            }
+
+            // 4.2 没查到，说明“可能”占用锁的线程未处理完 or 处理失败，返回 FAIL 触发支付宝后续重试（分钟级）
+            log.warn("notify lock fail but AsynIn not found, tradeNo={}, return FAIL to retry", tradeNo);
+            return FAIL;
         }
+
 
         // 5) 查 Out 流水（你系统发起支付时的那笔）
         PayChannelAudit auditOut = payChannelService.loadByTradeNoAndSource(tradeNo, PaySourceEnum.Out);
@@ -222,6 +237,7 @@ public class AlipayNotifyController extends BaseController {
 
 
 //四个域 相邻3个地方的 定时3任务补充
+    // 虚拟测试方法 main执行
     public static void main(String[] args) {
         Map<String, String> map = new HashMap<>();
         map.put("total_amount", "298");
