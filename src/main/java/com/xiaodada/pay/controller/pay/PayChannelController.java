@@ -1,0 +1,77 @@
+package com.xiaodada.pay.controller.pay;
+
+import com.xiaodada.pay.controller.BaseController;
+import com.xiaodada.pay.intf.DO.PayChannelDO;
+import com.xiaodada.pay.intf.DO.ResponseDO;
+import com.xiaodada.pay.intf.enums.PayChannelEnum;
+import com.xiaodada.pay.intf.enums.PayMethodEnum;
+import com.xiaodada.pay.intf.pay.PayOrderService;
+import com.xiaodada.pay.intf.pay.PayStrategy;
+import com.xiaodada.pay.service.pay.PayStrategyFactory;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+@Controller
+@RequestMapping("/pay/channel")
+@Slf4j
+public class PayChannelController extends BaseController {
+
+    private final PayOrderService payOrderService;
+    private final PayStrategyFactory payStrategyFactory;
+
+    @Autowired
+    public PayChannelController(PayOrderService payOrderService,
+                                PayStrategyFactory payStrategyFactory) {
+        this.payOrderService = payOrderService;
+        this.payStrategyFactory = payStrategyFactory;
+    }
+
+    /**
+     * 旧接口：AJAX 调用，返回 JSON（保留，别动）
+     * 你可以继续用于“微信/其他渠道”那种需要拿 URL 的场景。
+     */
+    @RequestMapping("/ajax/toPay")
+    @ResponseBody
+    public ResponseDO toPay(PayChannelDO channelDO, HttpServletRequest request) {
+        log.info("to pay channel (ajax), channelDO={}", channelDO);
+
+        PayChannelEnum channelEnum = PayChannelEnum.getById(channelDO.getPayChannel());
+        PayMethodEnum methodEnum = PayMethodEnum.getById(channelDO.getPayMethod());
+        PayStrategy strategy = payStrategyFactory.getStrategy(channelEnum, methodEnum);
+
+        String data = strategy.pay(channelDO); // 这里原来返回 url，你想保留也行
+        return ResponseDO.success(data);
+    }
+
+    /**
+     * 新接口：页面直跳（非 AJAX），直接返回 HTML form
+     * 用于支付宝电脑网站支付：浏览器访问该接口后，会立刻跳到沙箱收银台。
+     *
+     * 前端改法：把“去付款”的跳转地址指向这个接口（GET/POST 都行）。
+     * 例如：/pay/channel/page/toPay?payChannel=1&payMethod=2&orderId=21&amount=298
+     */
+    @RequestMapping(value = "/page/toPay", produces = "text/html;charset=UTF-8")
+    public void pageToPay(PayChannelDO channelDO,
+                          HttpServletRequest request,
+                          HttpServletResponse response) throws Exception {
+
+        log.info("to pay channel (page/html), channelDO={}", channelDO);
+
+        PayChannelEnum channelEnum = PayChannelEnum.getById(channelDO.getPayChannel());
+        PayMethodEnum methodEnum = PayMethodEnum.getById(channelDO.getPayMethod());
+        PayStrategy strategy = payStrategyFactory.getStrategy(channelEnum, methodEnum);
+
+        // 关键：对“支付宝 page pay”来说，strategy.pay 必须返回 formHtml（pageExecute 的 body）
+        String formHtml = strategy.pay(channelDO);
+
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("text/html;charset=UTF-8");
+        response.getWriter().write(formHtml);
+        response.getWriter().flush();
+    }
+}

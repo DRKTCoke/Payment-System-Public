@@ -1,0 +1,23 @@
+package com.xiaodada.pay.intf.mapper;
+
+import com.xiaodada.pay.intf.entity.PayChannelAudit;
+import org.apache.ibatis.annotations.*;
+
+@Mapper
+public interface PayChannelMapper {
+
+    @Select("select * from yike_pay_channel_audit where id=#{id}")
+    PayChannelAudit loadById(int id);
+
+    @Insert(" insert into yike_pay_channel_audit(\n" +
+            "\t\tid,UserId,OrderId,EngineId,PayChannel,PayMethod,PayAmount,Status,TradeNo,OutTradeNo,Source,Msg,AddTime,UpdateTime,UserIp,PartnerId\n" +
+            "\t\t)values(\n" +
+            "\t\tnull,#{userId},#{orderId},#{engineId},#{payChannel},\n" +
+            "\t\t#{payMethod},#{payAmount},#{status},#{tradeNo},\n" +
+            "\t\t#{outTradeNo},#{source},#{msg},now(),now(),#{userIp:VARCHAR},\n" +
+            "\t\t#{partnerId})")
+    @Options(useGeneratedKeys = true, keyColumn = "id", keyProperty = "id")
+    int insert(PayChannelAudit channelPay);
+
+
+}

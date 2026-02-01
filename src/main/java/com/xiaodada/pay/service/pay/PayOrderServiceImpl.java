@@ -1,0 +1,72 @@
+package com.xiaodada.pay.service.pay;
+
+
+import com.xiaodada.pay.intf.DO.PayCallbackDO;
+import com.xiaodada.pay.intf.entity.PayOrder;
+import com.xiaodada.pay.intf.enums.BizEnum;
+import com.xiaodada.pay.intf.enums.OrderStatusEnum;
+import com.xiaodada.pay.intf.mapper.PayOrderMapper;
+import com.xiaodada.pay.intf.pay.PayOrderService;
+import com.xiaodada.pay.intf.utils.HttpClientUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.HashMap;
+import java.util.Map;
+
+@Service
+@Slf4j
+public class PayOrderServiceImpl implements PayOrderService {
+
+    @Resource
+    private PayOrderMapper payOrderMapper;
+
+    @Override
+    public PayOrder loadById(int id) {
+        return payOrderMapper.loadById(id);
+    }
+
+    @Override
+    public int insert(PayOrder order) {
+        return payOrderMapper.insert(order);
+    }
+
+    @Override
+    public int update(PayOrder order) {
+        return payOrderMapper.update(order);
+    }
+
+    @Override
+    public PayOrder loadByBizIdAndBizOrderId(BizEnum bizEnum, int bizOrderId) {
+        return payOrderMapper.loadByBizIdAndBizOrderId(bizEnum.getId(), bizOrderId);
+    }
+
+    @Override
+    public boolean orderCallback(PayCallbackDO callbackDO) {
+        //1 pay order存不存在
+        PayOrder order = loadById(callbackDO.getKeyId());
+        if(order == null){
+            return false;
+        }
+        //2 是不是重复支付
+        if( order.getStatus() == OrderStatusEnum.PaySuccess.getId()){
+            //是重复支付 -》退款 最新的这一笔退款
+        }
+        //3 更新状态
+        order.setStatus(OrderStatusEnum.PaySuccess.getId());
+        update(order);
+        //4 回调业务端
+
+        Map<String, String> map = new HashMap<String, String>();
+        map.put("bizOrderId", order.getBizOrderId() + "");
+        map.put("amount", order.getAmount().toString());
+        map.put("userId", order.getUserId() + "");
+        String ret = HttpClientUtils.executePostHttpClientUTF( "http://127.0.0.1:8080" + order.getCallbackUrl(), map);
+        log.info("ret =:" + ret);
+
+        return ret.equals("true")?true:false;
+    }
+
+
+}
