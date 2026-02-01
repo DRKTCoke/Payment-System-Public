@@ -69,6 +69,10 @@ public class AlipayNotifyController extends BaseController {
             log.error("notify missing out_trade_no, paramsKeys={}", params.keySet());
             return SUCCESS;
         }
+        if (StringUtils.isBlank(outTradeNo)) {
+            log.error("notify missing trade_no, tradeNo={}, paramsKeys={}", tradeNo, params.keySet());
+            return SUCCESS;
+        }
         if (StringUtils.isBlank(status)) {
             log.error("notify missing trade_status, tradeNo={}, paramsKeys={}", tradeNo, params.keySet());
             return SUCCESS;
@@ -106,6 +110,13 @@ public class AlipayNotifyController extends BaseController {
         if (!signOk) {
             log.warn("notify sign invalid, tradeNo={}, sign={}", tradeNo, params.get("sign"));
             return FAIL;
+        }
+        String appId = params.get("app_id");
+        if (StringUtils.isNotBlank(alipayProperties.getAppId())
+                && StringUtils.isNotBlank(appId)
+                && !StringUtils.equals(appId, alipayProperties.getAppId())) {
+            log.error("notify app_id mismatch, tradeNo={}, appId={}", tradeNo, appId);
+            return SUCCESS;
         }
 
         // 4) 幂等：AsynIn 已存在就直接 SUCCESS
@@ -213,7 +224,7 @@ public class AlipayNotifyController extends BaseController {
 //四个域 相邻3个地方的 定时3任务补充
     public static void main(String[] args) {
         Map<String, String> map = new HashMap<>();
-        map.put("total_fee", "298");
+        map.put("total_amount", "298");
         map.put("out_trade_no", "20260108115532117298");
         map.put("trade_no", "test");
         map.put("buyer_id", "28");
