@@ -9,26 +9,22 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "redis")
 public class RedisConstant {
 
-    /**
-     * 配置示例：
-     * redis.ip=127.0.0.1
-     * redis.port=6379
-     * redis.auth=xxx
-     * redis.envName=dev
-     * redis.maxIdle=200
-     * redis.maxWaitTime=10000
-     * redis.timeOut=10000
-     */
+    /** Redis 地址（从 application.properties 读取） */
     private String ip;
-    private Integer port;
+    /** Redis 端口（从 application.properties 读取） */
+    private int port;
+    /** Redis 密码（可为空） */
     private String auth;
-
-    /**
-     * dev 环境可选择不初始化（你原代码是 dev 不连 redis）
-     */
-    private String envName = "dev";
-
-    private Integer maxIdle = 200;
-    private Integer maxWaitTime = 10000;
-    private Integer timeOut = 10000;
+    /** 环境标识（用于生成锁 key） */
+    private String envName;
+    /** 连接池最大连接数 */
+    private int maxTotal;
+    /** 连接池最大空闲数 */
+    private int maxIdle;
+    /** 连接池最小空闲数 */
+    private int minIdle;
+    /** 连接池最大等待毫秒 */
+    private int maxWaitMillis;
+    /** 连接超时时间毫秒 */
+    private int timeoutMs;
 }

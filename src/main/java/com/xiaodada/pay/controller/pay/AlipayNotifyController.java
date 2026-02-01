@@ -4,7 +4,7 @@ import com.alipay.api.internal.util.AlipaySignature;
 import com.xiaodada.pay.config.AlipayProperties;
 import com.xiaodada.pay.controller.BaseController;
 import com.xiaodada.pay.controller.utils.IPUtil;
-import com.xiaodada.pay.controller.utils.RedisUtils;
+import com.xiaodada.pay.intf.utils.RedisUtils;
 import com.xiaodada.pay.intf.DO.PayCallbackDO;
 import com.xiaodada.pay.intf.entity.PayChannelAudit;
 import com.xiaodada.pay.intf.enums.PaySourceEnum;
@@ -38,6 +38,10 @@ public class AlipayNotifyController extends BaseController {
     private PayEngineService payEngineService;
     @Resource
     private AlipayProperties alipayProperties;
+    @Resource
+    private RedisConstant redisConstant;
+    @Resource
+    private RedisUtils redisUtils;
 
     @PostMapping("/alipay")
     @ResponseBody
@@ -112,8 +116,8 @@ public class AlipayNotifyController extends BaseController {
         }
 
         // Redis 3s幂等锁
-        String lockKey = String.format("pay:notify:alipay:%s:%s", RedisConstant.envName, tradeNo);
-        boolean lockOk = RedisUtils.setNxEx(lockKey, "1", 3);
+        String lockKey = String.format("pay:notify:alipay:%s:%s", redisConstant.getEnvName(), tradeNo);
+        boolean lockOk = redisUtils.setNxEx(lockKey, "1", 3);
         if (!lockOk) {
             log.info("notify lock hit, tradeNo={}", tradeNo);
             return SUCCESS;
