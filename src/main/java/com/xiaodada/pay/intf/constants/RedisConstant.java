@@ -11,12 +11,12 @@ public class RedisConstant {
     public static String auth;
     public static String envName;
 
-    @Value("${redis.ip}")
+    @Value("${redis.ip:127.0.0.1}")
     public void setHostName(String hostName) {
         RedisConstant.hostName = hostName;
     }
 
-    @Value("${redis.port}")
+    @Value("${redis.port:6379}")
     public void setPort(int port) {
         RedisConstant.port = port;
     }
