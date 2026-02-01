@@ -118,6 +118,8 @@ public class AlipayNotifyController extends BaseController {
         // Redis 3s幂等锁
         String lockKey = String.format("pay:notify:alipay:%s:%s", redisConstant.getEnvName(), tradeNo);
         boolean lockOk = redisUtils.setNxEx(lockKey, "1", 3);
+        log.info("redis host={}, port={}, env={}", redisConstant.getIp(), redisConstant.getPort(), redisConstant.getEnvName());
+        log.info("notify lock ok, lockkey={}, tradeNo={}", lockKey, tradeNo);
         if (!lockOk) {
             log.info("notify lock hit, tradeNo={}", tradeNo);
             return SUCCESS;
@@ -190,7 +192,7 @@ public class AlipayNotifyController extends BaseController {
 
     public Map<String, String> getRequestMap(Map<String, String[]> parameterMap) {
         Iterator<String> iter = parameterMap.keySet().iterator();
-        Map<String, String> tempMap = new HashMap<String, String>();
+        Map<String, String> tempMap = new HashMap<>();
         while (iter.hasNext()) {
             String key = iter.next();
             Object value = parameterMap.get(key);
@@ -210,7 +212,7 @@ public class AlipayNotifyController extends BaseController {
 
 //四个域 相邻3个地方的 定时3任务补充
     public static void main(String[] args) {
-        Map<String, String> map = new HashMap<String, String>();
+        Map<String, String> map = new HashMap<>();
         map.put("total_fee", "298");
         map.put("out_trade_no", "20260108115532117298");
         map.put("trade_no", "test");
