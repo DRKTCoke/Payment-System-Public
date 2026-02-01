@@ -1,6 +1,7 @@
 package com.xiaodada.pay.controller.pay;
 
 import com.alipay.api.internal.util.AlipaySignature;
+import com.xiaodada.pay.config.AlipayProperties;
 import com.xiaodada.pay.controller.BaseController;
 import com.xiaodada.pay.controller.utils.IPUtil;
 import com.xiaodada.pay.intf.DO.PayCallbackDO;
@@ -29,17 +30,12 @@ import java.util.Map;
 @Slf4j
 public class AlipayNotifyController extends BaseController {
 
-    // ====== 这里改成你自己的配置（建议放配置中心/配置文件）======
-    // 支付宝公钥（沙箱/线上各一套）
-    private static final String ALIPAY_PUBLIC_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2E7yODsOubMzfwGF+ZlMR83+pmp58EF2WkchFXiXnfFEZhXn+lpaJjXJt1IKPJtbQZWN+pZ/rTSuOWKGerXjV0xZ+zmpw1ytBklIQBtQ4OY1zcUH4+8LOVr4A5wiZO9ZxRzUGKbq0WK4uijUgvstk9Z4MerKG6JcZdgSCr5xoXUR+Q3Hmg4XOXvuAZDNicTCDAXteXvsm2B4txkonptlLGOhV06U698dfxRJ3WV8S9Jg1CdDAZoOs4Pv6NzKdMmGtlLxsIp87kqsy42QTCIvUwyQfSSrsEarhB+rHw1ECYz2Z1zrinnS4oudVfvUIy3TwtbeXGERX6NJv5VGJyR5JwIDAQAB";
-    private static final String CHARSET = "utf-8";
-    private static final String SIGN_TYPE = "RSA2";
-    // ========================================================
-
     @Resource
     private PayChannelService payChannelService;
     @Resource
     private PayEngineService payEngineService;
+    @Resource
+    private AlipayProperties alipayProperties;
 
     @PostMapping("/alipay")
     @ResponseBody
@@ -91,7 +87,12 @@ public class AlipayNotifyController extends BaseController {
         // 3) 验签（正式回调必须验签，验签失败才 FAIL）
         boolean signOk;
         try {
-            signOk = AlipaySignature.rsaCheckV1(params, ALIPAY_PUBLIC_KEY, CHARSET, SIGN_TYPE);
+            signOk = AlipaySignature.rsaCheckV1(
+                    params,
+                    alipayProperties.getAlipayPublicKey(),
+                    alipayProperties.getCharset(),
+                    alipayProperties.getSignType()
+            );
         } catch (Exception e) {
             log.error("notify verify exception, tradeNo={}", tradeNo, e);
             return FAIL;
