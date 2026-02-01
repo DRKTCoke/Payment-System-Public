@@ -4,9 +4,11 @@ import com.alipay.api.internal.util.AlipaySignature;
 import com.xiaodada.pay.config.AlipayProperties;
 import com.xiaodada.pay.controller.BaseController;
 import com.xiaodada.pay.controller.utils.IPUtil;
+import com.xiaodada.pay.controller.utils.RedisUtils;
 import com.xiaodada.pay.intf.DO.PayCallbackDO;
 import com.xiaodada.pay.intf.entity.PayChannelAudit;
 import com.xiaodada.pay.intf.enums.PaySourceEnum;
+import com.xiaodada.pay.intf.constants.RedisConstant;
 import com.xiaodada.pay.intf.pay.PayChannelService;
 import com.xiaodada.pay.intf.pay.PayEngineService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
@@ -110,6 +112,12 @@ public class AlipayNotifyController extends BaseController {
         }
 
         // Redis 3s幂等锁
+        String lockKey = String.format("pay:notify:alipay:%s:%s", RedisConstant.envName, tradeNo);
+        boolean lockOk = RedisUtils.setNxEx(lockKey, "1", 3);
+        if (!lockOk) {
+            log.info("notify lock hit, tradeNo={}", tradeNo);
+            return SUCCESS;
+        }
 
         // 5) 查 Out 流水（你系统发起支付时的那笔）
         PayChannelAudit auditOut = payChannelService.loadByTradeNoAndSource(tradeNo, PaySourceEnum.Out);
