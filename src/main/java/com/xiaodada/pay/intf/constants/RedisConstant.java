@@ -12,7 +12,7 @@ public class RedisConstant {
     /** Redis 地址（从 application.properties 读取） */
     private String ip;
     /** Redis 端口（从 application.properties 读取） */
-    private int port;
+    private Integer port;
     /** Redis 密码（可为空） */
     private String auth;
     /** 环境标识（用于生成锁 key） */

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
 import redis.clients.jedis.JedisPoolConfig;
-import redis.clients.jedis.SetParams;
+import redis.clients.jedis.params.SetParams;
 
 @Component
 public class RedisUtils {

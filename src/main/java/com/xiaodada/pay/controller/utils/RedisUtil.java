@@ -13,12 +13,12 @@ import java.util.List;
 
 @Component
 @Slf4j
-public class RedisUtils {
+public class RedisUtil {
 
     private final RedisConstant redisConstant;
     private JedisPool pool;
 
-    public RedisUtils(RedisConstant redisConstant) {
+    public RedisUtil(RedisConstant redisConstant) {
         this.redisConstant = redisConstant;
     }
 
@@ -44,11 +44,11 @@ public class RedisUtils {
 
             JedisPoolConfig config = new JedisPoolConfig();
             config.setMaxIdle(redisConstant.getMaxIdle());
-            config.setMaxWaitMillis(redisConstant.getMaxWaitTime());
+            config.setMaxWaitMillis(redisConstant.getMaxWaitMillis());
             config.setTestOnBorrow(true);
 
             String auth = redisConstant.getAuth();
-            int timeout = redisConstant.getTimeOut();
+            int timeout = redisConstant.getTimeoutMs();
 
             if (StringUtils.isBlank(auth)) {
                 pool = new JedisPool(config, redisConstant.getIp(), redisConstant.getPort(), timeout);
