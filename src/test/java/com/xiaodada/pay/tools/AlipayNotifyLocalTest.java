@@ -34,7 +34,7 @@ public class AlipayNotifyLocalTest {
             params.put("app_id", appId);
         }
 
-        String sign = AlipaySignature.rsaSign(params, privateKey, charset, signType);
+        String sign = AlipaySignature.rsaSign(params, privateKey, charset);
         params.put("sign", sign);
 
         System.out.println("POST " + notifyUrl);

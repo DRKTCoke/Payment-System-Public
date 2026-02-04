@@ -247,7 +247,7 @@ public class AlipayNotifyController extends BaseController {
         map.put("use_coupon", "N");
         map.put("notify_time", "2016-03-10 18:01:47");
         map.put("subject", "订单号:1");
-        map.put("sign_type", "MD5");
+        map.put("sign_type", "RSA");
         map.put("is_total_fee_adjust", "N") ;
         map.put("notify_type", "trade_status_sync");
         map.put("gmt_payment", "2016-03-10 18:01:46");
