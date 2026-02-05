@@ -73,8 +73,8 @@ public class PayEngineController extends BaseController{
 
         //2 循环子指令 ，判断支付是否完成
         Coupon couponDO = new Coupon();
-//        couponDO.setAmount(new BigDecimal(50));
-//        unipayDO.setCouponNum("dfdsfdsfd");
+        couponDO.setAmount(new BigDecimal(50));
+        unipayDO.setCouponNum("");
         return parse(unipayDO, userIP, couponDO, totalPayEngine);
 
 
