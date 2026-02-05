@@ -22,9 +22,19 @@ public interface PayEngineMapper {
     @Update( "update  yike_pay_engine set  Status = #{status}, `Desc` =  #{desc} ,  UpdateTime=now() where id = #{id}" )
     public int update(PayEngine engine);
 
+    @Update("update yike_pay_engine set Status = #{status}, `Desc` = #{desc}, UpdateTime=now() where id = #{id} and Status = 0")
+    public int updateStatusIfNotPay(PayEngine engine);
+
 
     @Select("select * from yike_pay_engine where MainEngineId = #{mainEngineId}")
     public List<PayEngine> getSubEngineList(int mainEngineId);
+
+    @Select("select * from yike_pay_engine where EngineType = #{engineType} and Status = #{status} and UpdateTime between #{start} and #{end}")
+    @ResultType(PayEngine.class)
+    public List<PayEngine> listByTypeStatusAndUpdateTime(@Param("engineType") int engineType,
+                                                         @Param("status") int status,
+                                                         @Param("start") java.util.Date start,
+                                                         @Param("end") java.util.Date end);
 
 
 }

@@ -38,6 +38,11 @@ public class PayOrderServiceImpl implements PayOrderService {
     }
 
     @Override
+    public int updateStatusIfNotPay(PayOrder order) {
+        return payOrderMapper.updateStatusIfNotPay(order);
+    }
+
+    @Override
     public PayOrder loadByBizIdAndBizOrderId(BizEnum bizEnum, int bizOrderId) {
         return payOrderMapper.loadByBizIdAndBizOrderId(bizEnum.getId(), bizOrderId);
     }
@@ -55,7 +60,10 @@ public class PayOrderServiceImpl implements PayOrderService {
         }
         //3 更新状态
         order.setStatus(OrderStatusEnum.PaySuccess.getId());
-        update(order);
+        int updated = updateStatusIfNotPay(order);
+        if (updated == 0) {
+            return true;
+        }
         //4 回调业务端
 
         Map<String, String> map = new HashMap<String, String>();

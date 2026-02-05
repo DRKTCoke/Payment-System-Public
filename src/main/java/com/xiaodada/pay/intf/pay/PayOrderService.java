@@ -17,6 +17,8 @@ public interface PayOrderService {
 
     boolean orderCallback(PayCallbackDO callbackDO);
 
+    int updateStatusIfNotPay(PayOrder order);
+
 
 
 

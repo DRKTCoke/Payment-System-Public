@@ -1,0 +1,136 @@
+package com.xiaodada.pay.task;
+
+import com.xiaodada.pay.intf.DO.PayCallbackDO;
+import com.xiaodada.pay.intf.entity.PayChannelAudit;
+import com.xiaodada.pay.intf.entity.PayEngine;
+import com.xiaodada.pay.intf.entity.PayOrder;
+import com.xiaodada.pay.intf.entity.PayUnipay;
+import com.xiaodada.pay.intf.enums.EngineTypeEnum;
+import com.xiaodada.pay.intf.enums.OrderStatusEnum;
+import com.xiaodada.pay.intf.enums.PaySourceEnum;
+import com.xiaodada.pay.intf.pay.PayChannelService;
+import com.xiaodada.pay.intf.pay.PayEngineService;
+import com.xiaodada.pay.intf.pay.PayOrderService;
+import com.xiaodada.pay.intf.pay.PayUnipayService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import javax.annotation.Resource;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+import java.util.List;
+
+@Component
+@Slf4j
+public class PayCompensationService {
+    private static final Duration WINDOW_START_OFFSET = Duration.ofMinutes(18).plusSeconds(30);
+    private static final Duration WINDOW_END_OFFSET = Duration.ofMinutes(15).minusSeconds(15);
+
+    @Resource
+    private PayChannelService payChannelService;
+    @Resource
+    private PayEngineService payEngineService;
+    @Resource
+    private PayUnipayService payUnipayService;
+    @Resource
+    private PayOrderService payOrderService;
+
+    public void compensateChannelToEngine() {
+        TimeWindow window = buildWindow();
+        List<PayChannelAudit> audits = payChannelService.listBySourceAndUpdateTime(
+                PaySourceEnum.AsynIn,
+                window.getStart(),
+                window.getEnd()
+        );
+        for (PayChannelAudit audit : audits) {
+            if (audit.getEngineId() <= 0) {
+                continue;
+            }
+            PayEngine engine = payEngineService.loadById(audit.getEngineId());
+            if (engine == null || engine.getStatus() != OrderStatusEnum.NotPay.getId()) {
+                continue;
+            }
+            PayCallbackDO callbackDO = new PayCallbackDO();
+            callbackDO.setOrderId(audit.getOrderId());
+            callbackDO.setKeyId(engine.getId());
+            callbackDO.setPayed(true);
+            boolean ok = payEngineService.orderCallback(callbackDO);
+            log.info("compensate channel->engine, tradeNo={}, engineId={}, ok={}",
+                    audit.getTradeNo(), engine.getId(), ok);
+        }
+    }
+
+    public void compensateEngineToUnipay() {
+        TimeWindow window = buildWindow();
+        List<PayEngine> engines = payEngineService.listByTypeStatusAndUpdateTime(
+                EngineTypeEnum.TotalCommand.getId(),
+                OrderStatusEnum.PaySuccess.getId(),
+                window.getStart(),
+                window.getEnd()
+        );
+        for (PayEngine engine : engines) {
+            if (engine.getUnipayId() <= 0) {
+                continue;
+            }
+            PayUnipay unipay = payUnipayService.loadById(engine.getUnipayId());
+            if (unipay == null || unipay.getStatus() != OrderStatusEnum.NotPay.getId()) {
+                continue;
+            }
+            PayCallbackDO callbackDO = new PayCallbackDO();
+            callbackDO.setOrderId(unipay.getOrderId());
+            callbackDO.setKeyId(unipay.getId());
+            callbackDO.setPayed(true);
+            boolean ok = payUnipayService.orderCallback(callbackDO);
+            log.info("compensate engine->unipay, engineId={}, unipayId={}, ok={}",
+                    engine.getId(), unipay.getId(), ok);
+        }
+    }
+
+    public void compensateUnipayToOrder() {
+        TimeWindow window = buildWindow();
+        List<PayUnipay> unipays = payUnipayService.listByStatusAndUpdateTime(
+                OrderStatusEnum.PaySuccess.getId(),
+                window.getStart(),
+                window.getEnd()
+        );
+        for (PayUnipay unipay : unipays) {
+            PayOrder order = payOrderService.loadById(unipay.getOrderId());
+            if (order == null || order.getStatus() != OrderStatusEnum.NotPay.getId()) {
+                continue;
+            }
+            PayCallbackDO callbackDO = new PayCallbackDO();
+            callbackDO.setOrderId(order.getId());
+            callbackDO.setKeyId(order.getId());
+            callbackDO.setPayed(true);
+            boolean ok = payOrderService.orderCallback(callbackDO);
+            log.info("compensate unipay->order, unipayId={}, orderId={}, ok={}",
+                    unipay.getId(), order.getId(), ok);
+        }
+    }
+
+    private TimeWindow buildWindow() {
+        Instant now = Instant.now();
+        Instant start = now.minus(WINDOW_START_OFFSET);
+        Instant end = now.minus(WINDOW_END_OFFSET);
+        return new TimeWindow(Date.from(start), Date.from(end));
+    }
+
+    private static class TimeWindow {
+        private final Date start;
+        private final Date end;
+
+        private TimeWindow(Date start, Date end) {
+            this.start = start;
+            this.end = end;
+        }
+
+        private Date getStart() {
+            return start;
+        }
+
+        private Date getEnd() {
+            return end;
+        }
+    }
+}

@@ -35,5 +35,12 @@ public class PayChannelServiceImpl implements PayChannelService {
         return payChannelMapper.loadByTradeNoAndSource(tradeNo , paySourceEnum.getId());
     }
 
+    @Override
+    public java.util.List<PayChannelAudit> listBySourceAndUpdateTime(PaySourceEnum paySourceEnum,
+                                                                     java.util.Date start,
+                                                                     java.util.Date end) {
+        return payChannelMapper.listBySourceAndUpdateTime(paySourceEnum.getId(), start, end);
+    }
+
 
 }

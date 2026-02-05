@@ -43,6 +43,11 @@ public class PayEngineServiceImpl implements PayEngineService {
         return payEngineMapper.update(payEngine);
     }
 
+    @Override
+    public int updateStatusIfNotPay(PayEngine payEngine) {
+        return payEngineMapper.updateStatusIfNotPay(payEngine);
+    }
+
 
 
     @Override
@@ -83,7 +88,7 @@ public class PayEngineServiceImpl implements PayEngineService {
 //
 //                }
                 //都要更新状态
-                update(tempEngine);
+                updateStatusIfNotPay(tempEngine);
             }
         }
         //3 对主指令更新status
@@ -92,8 +97,13 @@ public class PayEngineServiceImpl implements PayEngineService {
         engine.setId(engineId);
         engine.setDesc(getDesc(0, orderStatusEnum,null));
         engine.setStatus(orderStatusEnum.getId());
-        return update(engine);
+        return updateStatusIfNotPay(engine);
 
+    }
+
+    @Override
+    public List<PayEngine> listByTypeStatusAndUpdateTime(int engineType, int status, java.util.Date start, java.util.Date end) {
+        return payEngineMapper.listByTypeStatusAndUpdateTime(engineType, status, start, end);
     }
 
     private String getDesc(int engineType, OrderStatusEnum orderStatusEnum, BigDecimal amount){
