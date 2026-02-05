@@ -19,6 +19,9 @@ public interface PayOrderMapper {
     @Update( "update yike_pay_order set Amount = #{amount}, Status = #{status}, UpdateTime=now() where id = #{id}" )
      int update(PayOrder order);
 
+    @Update("update yike_pay_order set Status = #{status}, UpdateTime=now() where id = #{id} and Status = 0")
+    int updateStatusIfNotPay(PayOrder order);
+
 
     @Select("select * from yike_pay_order where BizId=#{bizId} and BizOrderId=#{bizOrderId} limit 1")
     PayOrder loadByBizIdAndBizOrderId(@Param("bizId") int bizId, @Param("bizOrderId")int bizOrderId);

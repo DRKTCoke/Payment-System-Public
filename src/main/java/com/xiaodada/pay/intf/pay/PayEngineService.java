@@ -28,6 +28,13 @@ public interface PayEngineService {
      */
     public int updateStatusByMainEngineId(int engineId, OrderStatusEnum orderStatusEnum, String userIp);
 
+    int updateStatusIfNotPay(PayEngine payEngine);
+
+    java.util.List<PayEngine> listByTypeStatusAndUpdateTime(int engineType,
+                                                            int status,
+                                                            java.util.Date start,
+                                                            java.util.Date end);
+
 
 
 }

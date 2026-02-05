@@ -10,8 +10,12 @@ public interface PayUnipayService {
 
      int insert(PayUnipay payUnipay);
 
-     int update(PayUnipay payUnipay);
+    int update(PayUnipay payUnipay);
 
-     boolean orderCallback(PayCallbackDO callbackDO);
+    boolean orderCallback(PayCallbackDO callbackDO);
+
+    int updateStatusIfNotPay(PayUnipay payUnipay);
+
+    java.util.List<PayUnipay> listByStatusAndUpdateTime(int status, java.util.Date start, java.util.Date end);
 
 }

@@ -38,6 +38,11 @@ public class PayUnipayServiceImpl implements PayUnipayService {
     }
 
     @Override
+    public int updateStatusIfNotPay(PayUnipay payUnipay) {
+        return payUnipayMapper.updateStatusIfNotPay(payUnipay);
+    }
+
+    @Override
     public boolean orderCallback(PayCallbackDO callbackDO) {
         //1 keyid, unipay
         PayUnipay unipay = loadById(callbackDO.getKeyId());
@@ -50,11 +55,19 @@ public class PayUnipayServiceImpl implements PayUnipayService {
 
         //3 更新 0-》1
         unipay.setStatus(OrderStatusEnum.PaySuccess.getId());
-        update(unipay);
+        int updated = updateStatusIfNotPay(unipay);
+        if (updated == 0) {
+            return true;
+        }
 
         //4 回调 payOrder
         callbackDO.setKeyId(unipay.getOrderId());
         return payOrderService.orderCallback(callbackDO);
+    }
+
+    @Override
+    public java.util.List<PayUnipay> listByStatusAndUpdateTime(int status, java.util.Date start, java.util.Date end) {
+        return payUnipayMapper.listByStatusAndUpdateTime(status, start, end);
     }
 
 

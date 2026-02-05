@@ -17,5 +17,14 @@ public interface PayUnipayMapper {
     @Update( "update yike_pay_unipay set  Status = #{status}, UpdateTime=now() where id = #{id}" )
     public int update(PayUnipay unipay);
 
+    @Update("update yike_pay_unipay set Status = #{status}, UpdateTime=now() where id = #{id} and Status = 0")
+    public int updateStatusIfNotPay(PayUnipay unipay);
+
+    @Select("select * from yike_pay_unipay where Status = #{status} and UpdateTime between #{start} and #{end}")
+    @ResultType(PayUnipay.class)
+    public java.util.List<PayUnipay> listByStatusAndUpdateTime(@Param("status") int status,
+                                                               @Param("start") java.util.Date start,
+                                                               @Param("end") java.util.Date end);
+
 
 }
