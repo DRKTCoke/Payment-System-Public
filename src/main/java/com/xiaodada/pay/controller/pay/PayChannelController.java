@@ -22,11 +22,9 @@ import javax.servlet.http.HttpServletResponse;
 public class PayChannelController extends BaseController {
 
     @Resource
-    // 注入方式：@Resource
     private PayOrderService payOrderService;
 
     @Resource
-    // 注入方式：@Resource
     private PayStrategyFactory payStrategyFactory;
 
     /**
@@ -49,7 +47,7 @@ public class PayChannelController extends BaseController {
     /**
      * 新接口：页面直跳（非 AJAX），直接返回 HTML form
      * 用于支付宝电脑网站支付：浏览器访问该接口后，会立刻跳到沙箱收银台。
-     *
+     
      * 前端改法：把“去付款”的跳转地址指向这个接口（GET/POST 都行）。
      * 例如：/pay/channel/page/toPay?payChannel=1&payMethod=2&orderId=21&amount=298
      */
