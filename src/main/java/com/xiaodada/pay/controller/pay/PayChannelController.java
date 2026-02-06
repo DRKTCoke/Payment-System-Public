@@ -9,10 +9,10 @@ import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.pay.PayStrategy;
 import com.xiaodada.pay.service.pay.PayStrategyFactory;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
+import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
@@ -21,15 +21,13 @@ import javax.servlet.http.HttpServletResponse;
 @Slf4j
 public class PayChannelController extends BaseController {
 
-    private final PayOrderService payOrderService;
-    private final PayStrategyFactory payStrategyFactory;
+    @Resource
+    // 注入方式：@Resource
+    private PayOrderService payOrderService;
 
-    @Autowired
-    public PayChannelController(PayOrderService payOrderService,
-                                PayStrategyFactory payStrategyFactory) {
-        this.payOrderService = payOrderService;
-        this.payStrategyFactory = payStrategyFactory;
-    }
+    @Resource
+    // 注入方式：@Resource
+    private PayStrategyFactory payStrategyFactory;
 
     /**
      * 旧接口：AJAX 调用，返回 JSON（保留，别动）
