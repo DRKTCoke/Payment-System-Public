@@ -116,13 +116,12 @@ public class PayCompensationService {
             boolean ok = payOrderService.orderCallback(callbackDO);
             if (ok) {
                 compensated++;
+                log.info("compensate unipay->order success, unipayId={}, orderId={}",
+                        unipay.getId(), order.getId());
             } else {
-                log.warn("compensate unipay->order failed, unipayId={}, orderId={}, ok={}",
-                        unipay.getId(), order.getId(), ok);
+                log.error("compensate unipay->order failed, unipayId={}, orderId={}",
+                        unipay.getId(), order.getId());
             }
-
-            log.info("compensate unipay->order, unipayId={}, orderId={}, ok={}",
-                    unipay.getId(), order.getId(), ok);
         }
         log.info("compensate unipay->order done, compensated={}", compensated);
     }
