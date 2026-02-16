@@ -43,6 +43,8 @@ public class PayCompensationService {
                 window.getStart(),
                 window.getEnd()
         );
+        log.info("compensate channel->engine scan, start={}, end={}, candidates={}", window.getStart(), window.getEnd(), audits.size());
+        int compensated = 0;
         for (PayChannelAudit audit : audits) {
             if (audit.getEngineId() <= 0) {
                 continue;
@@ -56,9 +58,11 @@ public class PayCompensationService {
             callbackDO.setKeyId(engine.getId());
             callbackDO.setPayed(true);
             boolean ok = payEngineService.orderCallback(callbackDO);
+            compensated++;
             log.info("compensate channel->engine, tradeNo={}, engineId={}, ok={}",
                     audit.getTradeNo(), engine.getId(), ok);
         }
+        log.info("compensate channel->engine done, compensated={}", compensated);
     }
 
     public void compensateEngineToUnipay() {
@@ -69,6 +73,8 @@ public class PayCompensationService {
                 window.getStart(),
                 window.getEnd()
         );
+        log.info("compensate engine->unipay scan, start={}, end={}, candidates={}", window.getStart(), window.getEnd(), engines.size());
+        int compensated = 0;
         for (PayEngine engine : engines) {
             if (engine.getUnipayId() <= 0) {
                 continue;
@@ -82,9 +88,11 @@ public class PayCompensationService {
             callbackDO.setKeyId(unipay.getId());
             callbackDO.setPayed(true);
             boolean ok = payUnipayService.orderCallback(callbackDO);
+            compensated++;
             log.info("compensate engine->unipay, engineId={}, unipayId={}, ok={}",
                     engine.getId(), unipay.getId(), ok);
         }
+        log.info("compensate engine->unipay done, compensated={}", compensated);
     }
 
     public void compensateUnipayToOrder() {
@@ -94,6 +102,8 @@ public class PayCompensationService {
                 window.getStart(),
                 window.getEnd()
         );
+        log.info("compensate unipay->order scan, start={}, end={}, candidates={}", window.getStart(), window.getEnd(), unipays.size());
+        int compensated = 0;
         for (PayUnipay unipay : unipays) {
             PayOrder order = payOrderService.loadById(unipay.getOrderId());
             if (order == null || order.getStatus() != OrderStatusEnum.NotPay.getId()) {
@@ -104,9 +114,11 @@ public class PayCompensationService {
             callbackDO.setKeyId(order.getId());
             callbackDO.setPayed(true);
             boolean ok = payOrderService.orderCallback(callbackDO);
+            compensated++;
             log.info("compensate unipay->order, unipayId={}, orderId={}, ok={}",
                     unipay.getId(), order.getId(), ok);
         }
+        log.info("compensate unipay->order done, compensated={}", compensated);
     }
 
     private TimeWindow buildWindow() {
