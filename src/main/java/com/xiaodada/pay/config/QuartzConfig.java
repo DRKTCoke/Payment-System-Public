@@ -37,6 +37,7 @@ public class QuartzConfig {
         return factory;
     }
 
+
     @Bean
     public JobDetail payChannelToEngineJobDetail() {
         return newJob(PayChannelToEngineCompensationJob.class)
