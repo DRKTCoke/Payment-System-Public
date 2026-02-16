@@ -25,9 +25,15 @@ public class QuartzConfig {
     }
 
     @Bean
-    public SchedulerFactoryBean schedulerFactoryBean(JobFactory jobFactory) {
+    public SchedulerFactoryBean schedulerFactoryBean(JobFactory jobFactory,
+                                                     JobDetail[] jobDetails,
+                                                     Trigger[] triggers) {
         SchedulerFactoryBean factory = new SchedulerFactoryBean();
         factory.setJobFactory(jobFactory);
+        factory.setJobDetails(jobDetails);
+        factory.setTriggers(triggers);
+        factory.setOverwriteExistingJobs(true);
+        factory.setAutoStartup(true);
         return factory;
     }
 
