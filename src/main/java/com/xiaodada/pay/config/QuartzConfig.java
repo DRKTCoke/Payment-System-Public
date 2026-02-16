@@ -25,11 +25,38 @@ public class QuartzConfig {
     }
 
     @Bean
-    public SchedulerFactoryBean schedulerFactoryBean(JobFactory jobFactory) {
+    public SchedulerFactoryBean schedulerFactoryBean(
+            JobFactory jobFactory,
+            JobDetail payChannelToEngineJobDetail,
+            JobDetail payEngineToUnipayJobDetail,
+            JobDetail payUnipayToOrderJobDetail,
+            Trigger payChannelToEngineTrigger,
+            Trigger payEngineToUnipayTrigger,
+            Trigger payUnipayToOrderTrigger
+    ) {
         SchedulerFactoryBean factory = new SchedulerFactoryBean();
         factory.setJobFactory(jobFactory);
+
+        // 关键1：注册 job
+        factory.setJobDetails(
+                payChannelToEngineJobDetail,
+                payEngineToUnipayJobDetail,
+                payUnipayToOrderJobDetail
+        );
+
+        // 关键2：注册 trigger
+        factory.setTriggers(
+                payChannelToEngineTrigger,
+                payEngineToUnipayTrigger,
+                payUnipayToOrderTrigger
+        );
+
+        factory.setOverwriteExistingJobs(true);
+        factory.setAutoStartup(true);
+
         return factory;
     }
+
 
     @Bean
     public JobDetail payChannelToEngineJobDetail() {
