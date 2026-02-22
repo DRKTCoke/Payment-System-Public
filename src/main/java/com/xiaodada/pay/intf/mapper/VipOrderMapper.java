@@ -18,5 +18,8 @@ public interface VipOrderMapper {
     @Update( "update  yike_vip_order set Amount = #{amount}, Status = #{status}, UpdateTime=now() where id = #{id}" )
     int update(VipOrder order);
 
+    @Select("select * from yike_vip_order where UserId = #{userId} order by id desc")
+    java.util.List<VipOrder> listByUserId(@Param("userId") int userId);
+
 
 }

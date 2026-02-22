@@ -11,4 +11,6 @@ public interface VipOrderService {
 
     int update(VipOrder vipOrder);
 
+    java.util.List<VipOrder> listByUserId(int userId);
+
 }

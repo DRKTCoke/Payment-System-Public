@@ -103,7 +103,7 @@
         <div class="brand">支付中心 · 购买商品</div>
         <div class="nav">
             <a href="/">首页</a>
-<#--            <a href="/pay/order/list">订单（如果有）</a>-->
+            <a href="/vip/order/list">订单查询</a>
             <a href="/u/login">登录</a>
         </div>
     </div>

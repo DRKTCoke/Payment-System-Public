@@ -33,4 +33,9 @@ public class VipOrderServiceImpl implements VipOrderService {
     public int update(VipOrder vipOrder) {
         return vipOrderMapper.update(vipOrder);
     }
+
+    @Override
+    public java.util.List<VipOrder> listByUserId(int userId) {
+        return vipOrderMapper.listByUserId(userId);
+    }
 }
