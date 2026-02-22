@@ -69,6 +69,9 @@ public class PayUnipayServiceImpl implements PayUnipayService {
     public java.util.List<PayUnipay> listByStatusAndUpdateTime(int status, java.util.Date start, java.util.Date end) {
         return payUnipayMapper.listByStatusAndUpdateTime(status, start, end);
     }
-
+    @Override
+    public PayUnipay loadLatestNotPay(int userId, int orderId, int payChannel, int payMethod) {
+        return payUnipayMapper.loadLatestNotPay(userId, orderId, payChannel, payMethod);
+    }
 
 }

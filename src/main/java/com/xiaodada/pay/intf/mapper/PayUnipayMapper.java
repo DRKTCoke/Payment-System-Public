@@ -26,5 +26,11 @@ public interface PayUnipayMapper {
                                                                @Param("start") java.util.Date start,
                                                                @Param("end") java.util.Date end);
 
+    @Select("select * from yike_pay_unipay where UserId=#{userId} and OrderId=#{orderId} and PayChannel=#{payChannel} and PayMethod=#{payMethod} and Status=0 order by id desc limit 1")
+    PayUnipay loadLatestNotPay(@Param("userId") int userId,
+                               @Param("orderId") int orderId,
+                               @Param("payChannel") int payChannel,
+                               @Param("payMethod") int payMethod);
+
 
 }

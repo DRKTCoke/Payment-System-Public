@@ -31,6 +31,7 @@ import com.xiaodada.pay.intf.entity.VipOrder;
 import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
 import com.xiaodada.pay.intf.enums.PlatformEnum;
+import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
 import com.xiaodada.pay.intf.utils.JsonUtils;
 import com.xiaodada.pay.intf.utils.security.MD5Signature;
@@ -47,6 +48,9 @@ import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 
@@ -57,6 +61,9 @@ public class VipOrderController extends BaseController{
 
     @Resource
     private VipOrderService vipOrderService;
+
+    @Resource
+    private PayOrderService payOrderService;
 
     @GetMapping("/toPay")
     public String toPay( Model model, HttpServletRequest request) throws Exception {
@@ -69,6 +76,35 @@ public class VipOrderController extends BaseController{
         model.addAttribute("goods", "618超值会员卡");
         model.addAttribute("amount", "298");
         return "vipOrder";
+    }
+
+    @GetMapping("/list")
+    public String list(Model model, HttpServletRequest request) {
+        int userId = UserUtils.dealuser(DOMAIN, request);
+        if (userId == 0) {
+            return "redirect:" + "/u/login?callback=/vip/order/list";
+        }
+
+        List<VipOrder> vipOrders = vipOrderService.listByUserId(userId);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (VipOrder vipOrder : vipOrders) {
+            Map<String, Object> row = new HashMap<>();
+            row.put("vipOrder", vipOrder);
+            row.put("bizStatus", OrderStatusEnum.getById(vipOrder.getStatus()) == null ? "未知" : OrderStatusEnum.getById(vipOrder.getStatus()).getName());
+
+            PayOrder payOrder = payOrderService.loadByBizIdAndBizOrderId(BizEnum.VIP, vipOrder.getId());
+            row.put("payOrder", payOrder);
+            if (payOrder == null) {
+                row.put("payStatus", "未创建支付单");
+            } else {
+                OrderStatusEnum payStatus = OrderStatusEnum.getById(payOrder.getStatus());
+                row.put("payStatus", payStatus == null ? "未知" : payStatus.getName());
+            }
+            rows.add(row);
+        }
+
+        model.addAttribute("rows", rows);
+        return "vipOrderList";
     }
 
 
