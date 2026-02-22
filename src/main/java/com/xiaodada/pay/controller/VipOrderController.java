@@ -31,6 +31,7 @@ import com.xiaodada.pay.intf.entity.VipOrder;
 import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
 import com.xiaodada.pay.intf.enums.PlatformEnum;
+import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
 import com.xiaodada.pay.intf.utils.JsonUtils;
 import com.xiaodada.pay.intf.utils.security.MD5Signature;
@@ -47,6 +48,10 @@ import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 
@@ -55,8 +60,13 @@ import java.util.Map;
 @Slf4j
 public class VipOrderController extends BaseController{
 
+    private static final long PAY_CONTINUE_WINDOW_MILLIS = Duration.ofMinutes(15).toMillis();
+
     @Resource
     private VipOrderService vipOrderService;
+
+    @Resource
+    private PayOrderService payOrderService;
 
     @GetMapping("/toPay")
     public String toPay( Model model, HttpServletRequest request) throws Exception {
@@ -69,6 +79,44 @@ public class VipOrderController extends BaseController{
         model.addAttribute("goods", "618超值会员卡");
         model.addAttribute("amount", "298");
         return "vipOrder";
+    }
+
+    @GetMapping("/list")
+    public String list(Model model, HttpServletRequest request) throws Exception {
+        int userId = UserUtils.dealuser(DOMAIN, request);
+        if (userId == 0) {
+            return "redirect:" + "/u/login?callback=/vip/order/list";
+        }
+
+        List<VipOrder> vipOrders = vipOrderService.listByUserId(userId);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (VipOrder vipOrder : vipOrders) {
+            Map<String, Object> row = new HashMap<>();
+            row.put("vipOrder", vipOrder);
+            row.put("bizStatus", OrderStatusEnum.getById(vipOrder.getStatus()) == null ? "未知" : OrderStatusEnum.getById(vipOrder.getStatus()).getName());
+
+            PayOrder payOrder = payOrderService.loadByBizIdAndBizOrderId(BizEnum.VIP, vipOrder.getId());
+            row.put("payOrder", payOrder);
+            if (payOrder == null) {
+                row.put("payStatus", "未创建支付单");
+                row.put("canContinuePay", false);
+                row.put("payExpired", false);
+                row.put("canRefund", false);
+            } else {
+                OrderStatusEnum payStatus = OrderStatusEnum.getById(payOrder.getStatus());
+                row.put("payStatus", payStatus == null ? "未知" : payStatus.getName());
+
+                boolean notPay = payOrder.getStatus() == OrderStatusEnum.NotPay.getId();
+                boolean expired = isExpired(payOrder.getAddTime(), PAY_CONTINUE_WINDOW_MILLIS);
+                row.put("canContinuePay", notPay && !expired);
+                row.put("payExpired", notPay && expired);
+                row.put("canRefund", payOrder.getStatus() == OrderStatusEnum.PaySuccess.getId());
+            }
+            rows.add(row);
+        }
+
+        model.addAttribute("rows", rows);
+        return "vipOrderList";
     }
 
 
@@ -117,6 +165,55 @@ public class VipOrderController extends BaseController{
 
     }
 
+
+    @PostMapping("/ajax/retryPay")
+    @ResponseBody
+    public ResponseDO retryPay(int payOrderId, HttpServletRequest request) throws Exception {
+        int userId = UserUtils.dealuser(DOMAIN, request);
+        if (userId == 0) {
+            return ResponseDO.fail(NOT_LOGIN);
+        }
+
+        PayOrder payOrder = payOrderService.loadById(payOrderId);
+        if (payOrder == null || payOrder.getUserId() != userId || payOrder.getBizId() != BizEnum.VIP.getId()) {
+            return ResponseDO.fail("订单不存在");
+        }
+        if (payOrder.getStatus() != OrderStatusEnum.NotPay.getId()) {
+            return ResponseDO.fail("订单状态不支持继续支付");
+        }
+        if (isExpired(payOrder.getAddTime(), PAY_CONTINUE_WINDOW_MILLIS)) {
+            return ResponseDO.fail("订单超过15分钟未支付，请重新下单");
+        }
+
+        return ResponseDO.success("/pay/order/" + payOrder.getId());
+    }
+
+    @PostMapping("/ajax/refund")
+    @ResponseBody
+    public ResponseDO refundPlaceholder(int payOrderId, HttpServletRequest request) throws Exception {
+        int userId = UserUtils.dealuser(DOMAIN, request);
+        if (userId == 0) {
+            return ResponseDO.fail(NOT_LOGIN);
+        }
+
+        PayOrder payOrder = payOrderService.loadById(payOrderId);
+        if (payOrder == null || payOrder.getUserId() != userId || payOrder.getBizId() != BizEnum.VIP.getId()) {
+            return ResponseDO.fail("订单不存在");
+        }
+        if (payOrder.getStatus() != OrderStatusEnum.PaySuccess.getId()) {
+            return ResponseDO.fail("仅已支付订单可申请退款");
+        }
+
+        return ResponseDO.fail("退款功能建设中，后续补充真实退款逻辑", payOrderId);
+    }
+
+    private boolean isExpired(java.util.Date addTime, long windowMillis) {
+        if (addTime == null) {
+            return true;
+        }
+        long diff = System.currentTimeMillis() - addTime.getTime();
+        return diff > windowMillis;
+    }
 
     @PostMapping("/orderCallback")
     @ResponseBody

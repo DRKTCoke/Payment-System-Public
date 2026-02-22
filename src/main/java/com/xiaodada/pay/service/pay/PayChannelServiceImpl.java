@@ -36,6 +36,11 @@ public class PayChannelServiceImpl implements PayChannelService {
     }
 
     @Override
+    public PayChannelAudit loadLatestOutByOrderChannelMethod(int userId, int orderId, int payChannel, int payMethod) {
+        return payChannelMapper.loadLatestOutByOrderChannelMethod(userId, orderId, payChannel, payMethod, PaySourceEnum.Out.getId());
+    }
+
+    @Override
     public java.util.List<PayChannelAudit> listBySourceAndUpdateTime(PaySourceEnum paySourceEnum,
                                                                      java.util.Date start,
                                                                      java.util.Date end) {

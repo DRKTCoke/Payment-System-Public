@@ -50,6 +50,8 @@ import java.util.Map;
 @Slf4j
 public class PayUnipayController extends BaseController{
 
+    private static final long INIT_PAY_IDEMPOTENT_WINDOW_MILLIS = 5_000L;
+
     @Resource
     private PayOrderService payOrderService;
 
@@ -94,7 +96,19 @@ public class PayUnipayController extends BaseController{
             log.info("123" + ret);
             return ResponseDO.fail(ret);
         }
-        //2 入库
+        //2 发起支付幂等：拦截短时间重复点击（5秒窗口）
+        PayUnipay latestNotPay = payUnipayService.loadLatestNotPay(unipayDO.getUserId(),
+                unipayDO.getOrderId(), unipayDO.getPayChannel(), unipayDO.getPayMethod());
+        if (latestNotPay != null && latestNotPay.getAddTime() != null) {
+            long diff = System.currentTimeMillis() - latestNotPay.getAddTime().getTime();
+            if (diff >= 0 && diff <= INIT_PAY_IDEMPOTENT_WINDOW_MILLIS) {
+                log.warn("duplicate init pay blocked, orderId={}, userId={}, unipayId={}, diffMs={}",
+                        unipayDO.getOrderId(), unipayDO.getUserId(), latestNotPay.getId(), diff);
+                return ResponseDO.fail("请勿重复支付，订单正在处理", latestNotPay.getId());
+            }
+        }
+
+        //3 入库
         PayUnipay unipay = new PayUnipay();
         unipay.setAmount(unipayDO.getAmount());
         unipay.setCouponId(0);
@@ -107,7 +121,7 @@ public class PayUnipayController extends BaseController{
 
         unipayDO.setUnipayId(unipay.getId());
 
-        // 3 调用指令域，返回url给前端页面跳转
+        // 4 调用指令域，返回url给前端页面跳转
         String json = JsonUtils.toStr(unipayDO);
 
         Map<String, String> map = JsonUtils.convert2Map(json);
