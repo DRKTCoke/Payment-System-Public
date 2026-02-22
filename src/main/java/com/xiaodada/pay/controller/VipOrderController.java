@@ -79,7 +79,7 @@ public class VipOrderController extends BaseController{
     }
 
     @GetMapping("/list")
-    public String list(Model model, HttpServletRequest request) {
+    public String list(Model model, HttpServletRequest request) throws Exception {
         int userId = UserUtils.dealuser(DOMAIN, request);
         if (userId == 0) {
             return "redirect:" + "/u/login?callback=/vip/order/list";

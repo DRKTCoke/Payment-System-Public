@@ -48,11 +48,11 @@
                         <td>${row["vipOrder"].id}</td>
                         <td>¥ ${row["vipOrder"].amount}</td>
                         <td>
-                            <span class="${row["bizStatus"] == '已支付'?string('ok','pending')}">${row["bizStatus"]}</span>
+                            <span class="${(row["bizStatus"] == '已支付')?string('ok','pending')}">${row["bizStatus"]}</span>
                         </td>
                         <td><#if row["payOrder"]??>${row["payOrder"].id}<#else>-</#if></td>
                         <td>
-                            <span class="${row["payStatus"] == '已支付'?string('ok','pending')}">${row["payStatus"]}</span>
+                            <span class="${(row["payStatus"] == '已支付')?string('ok','pending')}">${row["payStatus"]}</span>
                         </td>
                         <td>${(row["vipOrder"].addTime?string('yyyy-MM-dd HH:mm:ss'))!'-'}</td>
                     </tr>
