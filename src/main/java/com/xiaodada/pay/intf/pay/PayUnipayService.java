@@ -18,4 +18,6 @@ public interface PayUnipayService {
 
     java.util.List<PayUnipay> listByStatusAndUpdateTime(int status, java.util.Date start, java.util.Date end);
 
+    PayUnipay loadLatestNotPay(int userId, int orderId, int payChannel, int payMethod);
+
 }
