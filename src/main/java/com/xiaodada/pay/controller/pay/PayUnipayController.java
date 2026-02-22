@@ -50,7 +50,7 @@ import java.util.Map;
 @Slf4j
 public class PayUnipayController extends BaseController{
 
-    private static final long INIT_PAY_IDEMPOTENT_WINDOW_MILLIS = 90_000L;
+    private static final long INIT_PAY_IDEMPOTENT_WINDOW_MILLIS = 5_000L;
 
     @Resource
     private PayOrderService payOrderService;
@@ -96,7 +96,7 @@ public class PayUnipayController extends BaseController{
             log.info("123" + ret);
             return ResponseDO.fail(ret);
         }
-        //2 发起支付幂等：短时间内同订单+同渠道+同方式，拒绝重复发起
+        //2 发起支付幂等：短时间内同订单+同渠道+同方式，拒绝重复发起（5秒窗口）
         PayUnipay latestNotPay = payUnipayService.loadLatestNotPay(unipayDO.getUserId(),
                 unipayDO.getOrderId(), unipayDO.getPayChannel(), unipayDO.getPayMethod());
         if (latestNotPay != null && latestNotPay.getAddTime() != null) {
