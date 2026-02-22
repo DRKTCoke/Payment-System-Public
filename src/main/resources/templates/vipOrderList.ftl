@@ -38,8 +38,6 @@
                 <th>业务单ID(vip_order)</th>
                 <th>业务金额</th>
                 <th>业务状态</th>
-                <th>支付单ID(pay_order)</th>
-                <th>支付状态</th>
                 <th>创建时间</th>
                 <th>操作</th>
             </tr>
@@ -53,23 +51,17 @@
                         <td>
                             <span class="${(row["bizStatus"] == '已支付')?string('ok','pending')}">${row["bizStatus"]}</span>
                         </td>
-                        <td><#if row["payOrder"]??>${row["payOrder"].id}<#else>-</#if></td>
-                        <td>
-                            <span class="${(row["payStatus"] == '已支付')?string('ok','pending')}">${row["payStatus"]}</span>
-                        </td>
                         <td>${(row["vipOrder"].addTime?string('yyyy-MM-dd HH:mm:ss'))!'-'}</td>
                         <td>
-                            <#if row["payOrder"]??>
-                                <#if row["canContinuePay"]?? && row["canContinuePay"]>
-                                    <button class="btn" type="button" onclick="retryPay(${row["payOrder"].id})">继续支付</button>
-                                <#elseif row["payExpired"]?? && row["payExpired"]>
-                                    <span class="pending">已超时，请重新下单</span>
-                                </#if>
+                            <#if row["canContinuePay"]>
+                                <button class="btn" type="button" onclick="retryPay(${row["vipOrder"].id})">继续支付</button>
+                            <#elseif row["payExpired"]>
+                                <span class="pending">已超时，请重新下单</span>
+                            </#if>
 
-                                <#if row["canRefund"]?? && row["canRefund"]>
-                                    <button class="btn" type="button" onclick="refundOrder(${row["payOrder"].id})">退款（占位）</button>
-                                </#if>
-                            <#else>
+                            <#if row["canRefund"]>
+                                <button class="btn" type="button" onclick="refundOrder(${row["vipOrder"].id})">退款（占位）</button>
+                            <#elseif !row["canContinuePay"] && !row["payExpired"]>
                                 -
                             </#if>
                         </td>
@@ -77,7 +69,7 @@
                 </#list>
             <#else>
                 <tr>
-                    <td colspan="7" class="empty">暂无订单，先去购买一个 VIP 订单试试。</td>
+                    <td colspan="5" class="empty">暂无订单，先去购买一个 VIP 订单试试。</td>
                 </tr>
             </#if>
             </tbody>
@@ -86,8 +78,8 @@
 </div>
 <script src="https://apps.bdimg.com/libs/jquery/2.1.4/jquery.min.js"></script>
 <script>
-    function retryPay(payOrderId) {
-        $.post('/vip/order/ajax/retryPay', {payOrderId: payOrderId}, function (resp) {
+    function retryPay(bizOrderId) {
+        $.post('/vip/order/ajax/retryPay', {bizOrderId: bizOrderId}, function (resp) {
             if (resp && resp.success) {
                 window.location.href = resp.data;
                 return;
@@ -96,8 +88,8 @@
         });
     }
 
-    function refundOrder(payOrderId) {
-        $.post('/vip/order/ajax/refund', {payOrderId: payOrderId}, function (resp) {
+    function refundOrder(bizOrderId) {
+        $.post('/vip/order/ajax/refund', {bizOrderId: bizOrderId}, function (resp) {
             alert(resp && resp.msg ? resp.msg : '退款请求失败');
         });
     }
