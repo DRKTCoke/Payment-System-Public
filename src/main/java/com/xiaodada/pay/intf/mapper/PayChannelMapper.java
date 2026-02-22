@@ -22,6 +22,13 @@ public interface PayChannelMapper {
     @Select("select * from yike_pay_channel_audit where TradeNo=#{tradeNo} and Source = #{source}")
     PayChannelAudit loadByTradeNoAndSource(@Param("tradeNo") String tradeNo, @Param("source") int source);
 
+    @Select("select * from yike_pay_channel_audit where UserId=#{userId} and OrderId=#{orderId} and PayChannel=#{payChannel} and PayMethod=#{payMethod} and Source=#{source} order by id desc limit 1")
+    PayChannelAudit loadLatestOutByOrderChannelMethod(@Param("userId") int userId,
+                                                      @Param("orderId") int orderId,
+                                                      @Param("payChannel") int payChannel,
+                                                      @Param("payMethod") int payMethod,
+                                                      @Param("source") int source);
+
     @Select("select * from yike_pay_channel_audit where Source = #{source} and UpdateTime between #{start} and #{end}")
     @ResultType(PayChannelAudit.class)
     java.util.List<PayChannelAudit> listBySourceAndUpdateTime(@Param("source") int source,

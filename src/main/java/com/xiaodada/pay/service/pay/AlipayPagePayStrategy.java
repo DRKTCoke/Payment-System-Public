@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -32,6 +33,7 @@ public class AlipayPagePayStrategy implements PayStrategy {
     private AlipayProperties alipayProperties;
 
     private static final String FORMAT = "json";
+    private static final long REUSE_WINDOW_MILLIS = Duration.ofMinutes(15).toMillis();
 
     private final ObjectMapper om = new ObjectMapper();
 
@@ -39,73 +41,72 @@ public class AlipayPagePayStrategy implements PayStrategy {
     public String pay(PayChannelDO channelDO) {
         log.info("alipay Page pay (sandbox/openapi)");
 
-        // 1) 生成 tradeNo（别太长，别把金额拼进去，坑多）
-        DateFormat df = new SimpleDateFormat("yyyyMMddHHmmss");
-        String tradeNO = df.format(new Date()) + PayChannelEnum.Alipay.getId() + channelDO.getOrderId() + channelDO.getAmount();
-
-        // 2) 入库 audit（你原来的逻辑保留）
-        PayChannelAudit channelAudit = new PayChannelAudit();
-        channelAudit.setUserId(channelDO.getUserId());
-        channelAudit.setOrderId(channelDO.getOrderId());
-        channelAudit.setPayChannel(channelDO.getPayChannel());
-        channelAudit.setPayMethod(channelDO.getPayMethod());
-        channelAudit.setPayAmount(channelDO.getAmount());
-        channelAudit.setEngineId(channelDO.getUnipayId());
-        channelAudit.setStatus(1);
-        channelAudit.setSource(PaySourceEnum.Out.getId());
-        channelAudit.setTradeNo(tradeNO);
-        channelAudit.setOutTradeNo("");
-        channelAudit.setMsg("success");
-        channelAudit.setUserIp("127.0.0.1");
-        channelAudit.setPartnerId(alipayProperties.getAppId()); // 你表里有就随便存个appId，别再存partner了
-
-        payChannelService.insert(channelAudit);
-
-        // 3) 组装 OpenAPI PagePay 请求（SDK 负责签名）
-        String notifyUrl = alipayProperties.getNotifyBaseUrl() + "/pay/notify/alipay";
-        //String returnUrl = base + "/pay/order/success/" + channelAudit.getOrderId();
-        String returnUrl = alipayProperties.getReturnBaseUrl() + "/pay/order/success/" + channelAudit.getOrderId();
-
-
-        BigDecimal amount = channelAudit.getPayAmount().setScale(2, BigDecimal.ROUND_HALF_UP);
-
         try {
-            AlipayClient client = new DefaultAlipayClient(
-                    alipayProperties.getGateway(),
-                    alipayProperties.getAppId(),
-                    alipayProperties.getMerchantPrivateKey(),
-                    FORMAT,
-                    alipayProperties.getCharset(),
-                    alipayProperties.getAlipayPublicKey(),
-                    alipayProperties.getSignType()
+            PayChannelAudit latestOut = payChannelService.loadLatestOutByOrderChannelMethod(
+                    channelDO.getUserId(), channelDO.getOrderId(), channelDO.getPayChannel(), channelDO.getPayMethod()
             );
+            if (latestOut != null && latestOut.getAddTime() != null) {
+                long diff = System.currentTimeMillis() - latestOut.getAddTime().getTime();
+                PayChannelAudit asyncIn = payChannelService.loadByTradeNoAndSource(latestOut.getTradeNo(), PaySourceEnum.AsynIn);
+                if (diff >= 0 && diff <= REUSE_WINDOW_MILLIS && asyncIn == null) {
+                    log.info("reuse tradeNo for re-pay click, tradeNo={}, orderId={}, diffMs={}",
+                            latestOut.getTradeNo(), channelDO.getOrderId(), diff);
+                    return buildPagePayForm(latestOut.getTradeNo(), latestOut.getPayAmount(), channelDO.getOrderId());
+                }
+            }
 
-            AlipayTradePagePayRequest req = new AlipayTradePagePayRequest();
-            req.setNotifyUrl(notifyUrl);
-            req.setReturnUrl(returnUrl);
+            DateFormat df = new SimpleDateFormat("yyyyMMddHHmmss");
+            String tradeNO = df.format(new Date()) + PayChannelEnum.Alipay.getId() + channelDO.getOrderId() + channelDO.getAmount();
 
-            // biz_content
-            Map<String, Object> biz = new HashMap<>();
-            biz.put("out_trade_no", tradeNO);
-            biz.put("total_amount", amount.toPlainString());
-            biz.put("subject", "订单编号:" + channelAudit.getOrderId());
-            biz.put("product_code", "FAST_INSTANT_TRADE_PAY");
-            req.setBizContent(new ObjectMapper().writeValueAsString(biz));
+            PayChannelAudit channelAudit = new PayChannelAudit();
+            channelAudit.setUserId(channelDO.getUserId());
+            channelAudit.setOrderId(channelDO.getOrderId());
+            channelAudit.setPayChannel(channelDO.getPayChannel());
+            channelAudit.setPayMethod(channelDO.getPayMethod());
+            channelAudit.setPayAmount(channelDO.getAmount());
+            channelAudit.setEngineId(channelDO.getUnipayId());
+            channelAudit.setStatus(1);
+            channelAudit.setSource(PaySourceEnum.Out.getId());
+            channelAudit.setTradeNo(tradeNO);
+            channelAudit.setOutTradeNo("");
+            channelAudit.setMsg("success");
+            channelAudit.setUserIp("127.0.0.1");
+            channelAudit.setPartnerId(alipayProperties.getAppId());
+            payChannelService.insert(channelAudit);
 
-//            // ✅ 关键：用 sdkExecute 拿到 queryString
-//            String queryString = client.sdkExecute(req).getBody();
-//
-//            // ✅ 返回 URL 给前端跳转
-//            return "https://openapi.alipaydev.com/gateway.do?" + queryString;
-
-            String formHtml = client.pageExecute(req).getBody();
-            return formHtml;
-
-
-
+            return buildPagePayForm(tradeNO, channelAudit.getPayAmount(), channelAudit.getOrderId());
         } catch (Exception e) {
             log.error("fail to create alipay page pay", e);
             return null;
         }
+    }
+
+    private String buildPagePayForm(String tradeNo, BigDecimal payAmount, int orderId) throws Exception {
+        String notifyUrl = alipayProperties.getNotifyBaseUrl() + "/pay/notify/alipay";
+        String returnUrl = alipayProperties.getReturnBaseUrl() + "/pay/order/success/" + orderId;
+        BigDecimal amount = payAmount.setScale(2, BigDecimal.ROUND_HALF_UP);
+
+        AlipayClient client = new DefaultAlipayClient(
+                alipayProperties.getGateway(),
+                alipayProperties.getAppId(),
+                alipayProperties.getMerchantPrivateKey(),
+                FORMAT,
+                alipayProperties.getCharset(),
+                alipayProperties.getAlipayPublicKey(),
+                alipayProperties.getSignType()
+        );
+
+        AlipayTradePagePayRequest req = new AlipayTradePagePayRequest();
+        req.setNotifyUrl(notifyUrl);
+        req.setReturnUrl(returnUrl);
+
+        Map<String, Object> biz = new HashMap<>();
+        biz.put("out_trade_no", tradeNo);
+        biz.put("total_amount", amount.toPlainString());
+        biz.put("subject", "订单编号:" + orderId);
+        biz.put("product_code", "FAST_INSTANT_TRADE_PAY");
+        req.setBizContent(new ObjectMapper().writeValueAsString(biz));
+
+        return client.pageExecute(req).getBody();
     }
 }

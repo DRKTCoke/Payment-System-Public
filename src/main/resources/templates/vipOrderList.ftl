@@ -17,6 +17,8 @@
         .ok { color:#16794c; font-weight:600; }
         .pending { color:#9a5b00; font-weight:600; }
         .empty { color:#667085; padding:16px 4px; }
+        .btn { border:1px solid #ddd; background:#fff; border-radius:8px; padding:6px 10px; cursor:pointer; margin-right:6px; }
+        .btn:hover { background:#f7f7f7; }
     </style>
 </head>
 <body>
@@ -39,6 +41,7 @@
                 <th>支付单ID(pay_order)</th>
                 <th>支付状态</th>
                 <th>创建时间</th>
+                <th>操作</th>
             </tr>
             </thead>
             <tbody>
@@ -55,16 +58,49 @@
                             <span class="${(row["payStatus"] == '已支付')?string('ok','pending')}">${row["payStatus"]}</span>
                         </td>
                         <td>${(row["vipOrder"].addTime?string('yyyy-MM-dd HH:mm:ss'))!'-'}</td>
+                        <td>
+                            <#if row["payOrder"]??>
+                                <#if row["canContinuePay"]?? && row["canContinuePay"]>
+                                    <button class="btn" type="button" onclick="retryPay(${row["payOrder"].id})">继续支付</button>
+                                <#elseif row["payExpired"]?? && row["payExpired"]>
+                                    <span class="pending">已超时，请重新下单</span>
+                                </#if>
+
+                                <#if row["canRefund"]?? && row["canRefund"]>
+                                    <button class="btn" type="button" onclick="refundOrder(${row["payOrder"].id})">退款（占位）</button>
+                                </#if>
+                            <#else>
+                                -
+                            </#if>
+                        </td>
                     </tr>
                 </#list>
             <#else>
                 <tr>
-                    <td colspan="6" class="empty">暂无订单，先去购买一个 VIP 订单试试。</td>
+                    <td colspan="7" class="empty">暂无订单，先去购买一个 VIP 订单试试。</td>
                 </tr>
             </#if>
             </tbody>
         </table>
     </div>
 </div>
+<script src="https://apps.bdimg.com/libs/jquery/2.1.4/jquery.min.js"></script>
+<script>
+    function retryPay(payOrderId) {
+        $.post('/vip/order/ajax/retryPay', {payOrderId: payOrderId}, function (resp) {
+            if (resp && resp.success) {
+                window.location.href = resp.data;
+                return;
+            }
+            alert(resp && resp.msg ? resp.msg : '继续支付失败');
+        });
+    }
+
+    function refundOrder(payOrderId) {
+        $.post('/vip/order/ajax/refund', {payOrderId: payOrderId}, function (resp) {
+            alert(resp && resp.msg ? resp.msg : '退款请求失败');
+        });
+    }
+</script>
 </body>
 </html>
