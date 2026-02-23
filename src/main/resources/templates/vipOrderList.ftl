@@ -56,7 +56,7 @@
                             <#if row["canContinuePay"]>
                                 <button class="btn" type="button" onclick="retryPay(${row["vipOrder"].id})">继续支付</button>
                             <#elseif row["payExpired"]>
-                                <span class="pending">已超时，请重新下单</span>
+                                <span class="pending">已取消</span>
                             </#if>
 
                             <#if row["canRefund"]>

@@ -179,7 +179,8 @@ public class VipOrderController extends BaseController{
         }
 
         PayOrder payOrder = payOrderService.loadByBizIdAndBizOrderId(BizEnum.VIP, bizOrderId);
-        if (payOrder == null) {
+        // UserId也许不用校验
+        if (payOrder == null || payOrder.getUserId() != userId) {
             return ResponseDO.fail("订单不存在");
         }
         if (payOrder.getStatus() != OrderStatusEnum.NotPay.getId()) {
@@ -206,7 +207,8 @@ public class VipOrderController extends BaseController{
         }
 
         PayOrder payOrder = payOrderService.loadByBizIdAndBizOrderId(BizEnum.VIP, bizOrderId);
-        if (payOrder == null) {
+        // UserId也许不用校验
+        if (payOrder == null || payOrder.getUserId() != userId) {
             return ResponseDO.fail("订单不存在");
         }
         if (payOrder.getStatus() != OrderStatusEnum.PaySuccess.getId()) {
