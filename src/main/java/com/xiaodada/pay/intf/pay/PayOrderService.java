@@ -15,6 +15,7 @@ public interface PayOrderService {
 
     PayOrder loadByBizIdAndBizOrderId(BizEnum bizEnum, int bizOrderId);
 
+
     boolean orderCallback(PayCallbackDO callbackDO);
 
     int updateStatusIfNotPay(PayOrder order);
