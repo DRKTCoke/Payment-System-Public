@@ -56,13 +56,13 @@ public class PayOrderController extends BaseController{
     public ResponseDO toPay(PayOrder order, HttpServletRequest request) throws Exception {
         log.info("to pay order ,order = :" + order);
         // 约定：业务方只传 bizId + bizOrderId 作为业务标识；支付中心主键 id 自生成并对业务侧透明
-        //1校验参数
+        // 1 校验参数
         String ret = verifyParams(order);
         if(!StringUtils.equals(ret, SUCCESS)){
             return ResponseDO.fail(ret);
         }
 
-        //2 判断一下 是否存在老订单，通过bizID bizOrderId -》PayOrder
+        // 2 判断一下 是否存在老订单，通过bizID bizOrderId -》PayOrder
         // 3 PayOrder == null -> insert ; ！= null, 直接返回payOrderId
         // 以业务键做幂等映射（bizId + bizOrderId），而非业务侧传 payOrderId
         PayOrder tempOrder = payOrderService.loadByBizIdAndBizOrderId(BizEnum.getById(order.getBizId()), order.getBizOrderId());
