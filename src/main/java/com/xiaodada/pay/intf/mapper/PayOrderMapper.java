@@ -23,7 +23,7 @@ public interface PayOrderMapper {
     int updateStatusIfNotPay(PayOrder order);
 
 
-    @Select("select * from yike_pay_order where BizId=#{bizId} and BizOrderId=#{bizOrderId} limit 1")
+    @Select("select * from yike_pay_order where BizId=#{bizId} and BizOrderId=#{bizOrderId} order by id desc limit 1")
     PayOrder loadByBizIdAndBizOrderId(@Param("bizId") int bizId, @Param("bizOrderId")int bizOrderId);
 
 

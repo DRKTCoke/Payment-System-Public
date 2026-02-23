@@ -55,6 +55,7 @@ public class PayOrderController extends BaseController{
     //extra_params={"typeid":33,"card":"中国银行信用卡", "bizID":6 ,{"totalAmount":30,"discountAoumt":5}}
     public ResponseDO toPay(PayOrder order, HttpServletRequest request) throws Exception {
         log.info("to pay order ,order = :" + order);
+        // 约定：业务方只传 bizId + bizOrderId 作为业务标识；支付中心主键 id 自生成并对业务侧透明
         //1校验参数
         String ret = verifyParams(order);
         if(!StringUtils.equals(ret, SUCCESS)){
@@ -63,18 +64,18 @@ public class PayOrderController extends BaseController{
 
         //2 判断一下 是否存在老订单，通过bizID bizOrderId -》PayOrder
         // 3 PayOrder == null -> insert ; ！= null, 直接返回payOrderId
+        // 以业务键做幂等映射（bizId + bizOrderId），而非业务侧传 payOrderId
         PayOrder tempOrder = payOrderService.loadByBizIdAndBizOrderId(BizEnum.getById(order.getBizId()), order.getBizOrderId());
         //3 更新金额
         if(tempOrder != null){
             if(tempOrder.getStatus() == OrderStatusEnum.PaySuccess.getId()){
                 return ResponseDO.fail("订单已支付");
-            }else {
-                if(tempOrder.getAmount().compareTo(order.getAmount()) !=0){
-                    tempOrder.setAmount(order.getAmount());
-                    payOrderService.update(tempOrder);
-                    return ResponseDO.success(tempOrder.getId());
-                }
             }
+            if(tempOrder.getAmount().compareTo(order.getAmount()) !=0){
+                tempOrder.setAmount(order.getAmount());
+                payOrderService.update(tempOrder);
+            }
+            return ResponseDO.success(tempOrder.getId());
         }
         //4 不存在，就插入
         payOrderService.insert(order);
@@ -120,6 +121,11 @@ public class PayOrderController extends BaseController{
     private String verifyParams(PayOrder order){
         if(order == null){
             log.warn("");
+            return "订单异常";
+        }
+
+        // 业务方不可传支付中心主键，支付中心主键由系统生成
+        if (order.getId() > 0) {
             return "订单异常";
         }
 
