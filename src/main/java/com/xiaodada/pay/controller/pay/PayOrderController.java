@@ -123,6 +123,11 @@ public class PayOrderController extends BaseController{
             return "订单异常";
         }
 
+        // 业务方不可传支付中心主键，支付中心主键由系统生成
+        if (order.getId() > 0) {
+            return "订单异常";
+        }
+
         if(BizEnum.getById(order.getBizId()) == null || order.getBizOrderId() <=0){
             return "订单异常";
         }
