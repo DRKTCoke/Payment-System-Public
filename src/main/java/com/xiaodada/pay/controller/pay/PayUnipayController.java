@@ -22,6 +22,7 @@ import com.xiaodada.pay.controller.utils.UserUtils;
 import com.xiaodada.pay.intf.DO.PayChannelDO;
 import com.xiaodada.pay.intf.DO.PayUnipayDO;
 import com.xiaodada.pay.intf.DO.ResponseDO;
+import com.xiaodada.pay.intf.constants.RedisConstant;
 import com.xiaodada.pay.intf.entity.PayOrder;
 import com.xiaodada.pay.intf.entity.PayUnipay;
 import com.xiaodada.pay.intf.entity.VipOrder;
@@ -30,6 +31,7 @@ import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.pay.PayUnipayService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
 import com.xiaodada.pay.intf.utils.JsonUtils;
+import com.xiaodada.pay.intf.utils.RedisUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.stereotype.Controller;
@@ -50,13 +52,24 @@ import java.util.Map;
 @Slf4j
 public class PayUnipayController extends BaseController{
 
-    private static final long INIT_PAY_IDEMPOTENT_WINDOW_MILLIS = 5_000L;
+    private static final int INIT_PAY_IDEMPOTENT_LOCK_SECONDS = 5;
+
+    /**
+     * 与业务订单 15 分钟有效期保持一致：同一订单在有效期内重复点击同一渠道，复用同一条 unipay 记录。
+     */
+    private static final long UNIPAY_REUSE_WINDOW_MILLIS = 15 * 60_000L;
 
     @Resource
     private PayOrderService payOrderService;
 
     @Resource
     private PayUnipayService payUnipayService;
+
+    @Resource
+    private RedisUtils redisUtils;
+
+    @Resource
+    private RedisConstant redisConstant;
 
     @GetMapping("/{orderId}")
     public String toPay(@PathVariable int orderId, Model model,  HttpServletRequest request) throws Exception {
@@ -96,19 +109,35 @@ public class PayUnipayController extends BaseController{
             log.info("123" + ret);
             return ResponseDO.fail(ret);
         }
-        //2 发起支付幂等：短时间内同订单+同渠道+同方式，拒绝重复发起（5秒窗口）
+
+        //2 Redis 幂等：5 秒内同用户+同订单+同渠道+同方式只允许一个请求进入
+        String lockKey = String.format("pay:init:unipay:%s:%d:%d:%d:%d",
+                redisConstant.getEnvName(),
+                unipayDO.getUserId(),
+                unipayDO.getOrderId(),
+                unipayDO.getPayChannel(),
+                unipayDO.getPayMethod());
+        boolean lockOk = redisUtils.setNxEx(lockKey, "1", INIT_PAY_IDEMPOTENT_LOCK_SECONDS);
+        if (!lockOk) {
+            log.warn("init pay idempotent lock hit, orderId={}, userId={}, lockKey={}",
+                    unipayDO.getOrderId(), unipayDO.getUserId(), lockKey);
+            return ResponseDO.fail("请求处理中，请勿重复提交");
+        }
+
+        //3 复用：同一订单+同渠道+同方式，优先复用已有未支付 unipay，避免重复插入
         PayUnipay latestNotPay = payUnipayService.loadLatestNotPay(unipayDO.getUserId(),
                 unipayDO.getOrderId(), unipayDO.getPayChannel(), unipayDO.getPayMethod());
         if (latestNotPay != null && latestNotPay.getAddTime() != null) {
             long diff = System.currentTimeMillis() - latestNotPay.getAddTime().getTime();
-            if (diff >= 0 && diff <= INIT_PAY_IDEMPOTENT_WINDOW_MILLIS) {
-                log.warn("duplicate init pay blocked, orderId={}, userId={}, unipayId={}, diffMs={}",
+            if (diff >= 0 && diff <= UNIPAY_REUSE_WINDOW_MILLIS) {
+                log.info("reuse latest unipay, orderId={}, userId={}, unipayId={}, diffMs={}",
                         unipayDO.getOrderId(), unipayDO.getUserId(), latestNotPay.getId(), diff);
-                return ResponseDO.fail("请勿重复支付，订单正在处理", latestNotPay.getId());
+                unipayDO.setUnipayId(latestNotPay.getId());
+                return callEngine(unipayDO);
             }
         }
 
-        //3 入库
+        //4 入库
         PayUnipay unipay = new PayUnipay();
         unipay.setAmount(unipayDO.getAmount());
         unipay.setCouponId(0);
@@ -121,7 +150,12 @@ public class PayUnipayController extends BaseController{
 
         unipayDO.setUnipayId(unipay.getId());
 
-        // 4 调用指令域，返回url给前端页面跳转
+        // 5 调用指令域，返回url给前端页面跳转
+        return callEngine(unipayDO);
+
+    }
+
+    private ResponseDO callEngine(PayUnipayDO unipayDO) {
         String json = JsonUtils.toStr(unipayDO);
 
         Map<String, String> map = JsonUtils.convert2Map(json);
@@ -131,7 +165,6 @@ public class PayUnipayController extends BaseController{
         log.info("ret1 = :" + url);
 
         return (ResponseDO) JsonUtils.convert(url, ResponseDO.class);
-
     }
 
     private String validate(PayUnipayDO unipayDO) {
