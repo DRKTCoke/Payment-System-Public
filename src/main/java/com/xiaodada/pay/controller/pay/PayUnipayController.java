@@ -135,17 +135,18 @@ public class PayUnipayController extends BaseController{
                     unipayDO.getOrderId(), unipayDO.getUserId(), lockKey, e);
         }
 
+        PayUnipay unipay = new PayUnipay();
+        unipay.setAmount(unipayDO.getAmount());
+        unipay.setCouponId(0);
+        unipay.setOrderId(unipayDO.getOrderId());
+        unipay.setPayChannel(unipayDO.getPayChannel());
+        unipay.setPayMethod(unipayDO.getPayMethod());
+        unipay.setUserId(unipayDO.getUserId());
+
         //3 复用：同一订单+同渠道+同方式，优先复用已有未支付 unipay，避免重复插入
         PayUnipay latestNotPay;
         if (degradeToDbLockPath) {
-            PayUnipay candidate = new PayUnipay();
-            candidate.setAmount(unipayDO.getAmount());
-            candidate.setCouponId(0);
-            candidate.setOrderId(unipayDO.getOrderId());
-            candidate.setPayChannel(unipayDO.getPayChannel());
-            candidate.setPayMethod(unipayDO.getPayMethod());
-            candidate.setUserId(unipayDO.getUserId());
-            PayUnipay lockedResult = payUnipayService.createOrReuseWithOrderLock(candidate, UNIPAY_REUSE_WINDOW_MILLIS);
+            PayUnipay lockedResult = payUnipayService.createOrReuseWithOrderLock(unipay, UNIPAY_REUSE_WINDOW_MILLIS);
             unipayDO.setUnipayId(lockedResult.getId());
             return callEngine(unipayDO);
         } else {
@@ -164,14 +165,6 @@ public class PayUnipayController extends BaseController{
         }
 
         //4 入库
-        PayUnipay unipay = new PayUnipay();
-        unipay.setAmount(unipayDO.getAmount());
-        unipay.setCouponId(0);
-        unipay.setOrderId(unipayDO.getOrderId());
-        unipay.setPayChannel(unipayDO.getPayChannel());
-        unipay.setPayMethod(unipayDO.getPayMethod());
-        unipay.setUserId(unipayDO.getUserId());
-
         payUnipayService.insert(unipay);
 
         unipayDO.setUnipayId(unipay.getId());

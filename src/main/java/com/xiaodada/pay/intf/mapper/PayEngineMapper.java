@@ -29,6 +29,11 @@ public interface PayEngineMapper {
     @Select("select * from yike_pay_engine where MainEngineId = #{mainEngineId}")
     public List<PayEngine> getSubEngineList(int mainEngineId);
 
+    @Select("select * from yike_pay_engine where UnipayId = #{unipayId} and EngineType = #{engineType} and Status = #{status} and MainEngineId = 0 order by id desc limit 1")
+    PayEngine loadLatestMainByUnipayAndTypeAndStatus(@Param("unipayId") int unipayId,
+                                                     @Param("engineType") int engineType,
+                                                     @Param("status") int status);
+
     @Select("select * from yike_pay_engine where EngineType = #{engineType} and Status = #{status} and UpdateTime between #{start} and #{end}")
     @ResultType(PayEngine.class)
     public List<PayEngine> listByTypeStatusAndUpdateTime(@Param("engineType") int engineType,
