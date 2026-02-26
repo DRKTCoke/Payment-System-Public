@@ -53,7 +53,6 @@ import java.util.Map;
 public class PayUnipayController extends BaseController{
 
     private static final int INIT_PAY_IDEMPOTENT_LOCK_SECONDS = 5;
-
     /**
      * 与业务订单 15 分钟有效期保持一致：同一订单在有效期内重复点击同一渠道，复用同一条 unipay 记录。
      */
@@ -118,6 +117,10 @@ public class PayUnipayController extends BaseController{
                 unipayDO.getPayChannel(),
                 unipayDO.getPayMethod());
         boolean lockOk = redisUtils.setNxEx(lockKey, "1", INIT_PAY_IDEMPOTENT_LOCK_SECONDS);
+        if(lockOk){
+            log.info("init pay idempotent trylock, orderId={}, userId={}, lockKey={}",
+                    unipayDO.getOrderId(), unipayDO.getUserId(), lockKey);
+        }
         if (!lockOk) {
             log.warn("init pay idempotent lock hit, orderId={}, userId={}, lockKey={}",
                     unipayDO.getOrderId(), unipayDO.getUserId(), lockKey);
