@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 @Controller
 @RequestMapping("/pay/channel")
@@ -68,6 +69,20 @@ public class PayChannelController extends BaseController {
         response.setCharacterEncoding("UTF-8");
         response.setContentType("text/html;charset=UTF-8");
         response.getWriter().write(formHtml);
+        response.getWriter().flush();
+    }
+
+    @GetMapping(value = "/mock/weixin", produces = "text/html;charset=UTF-8")
+    public void weixinMockPage(@RequestParam("tradeNo") String tradeNo,
+                               @RequestParam("orderId") int orderId,
+                               HttpServletResponse response) throws IOException {
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("text/html;charset=UTF-8");
+        response.getWriter().write("<html><body><h3>微信支付(模拟)</h3>"
+                + "<p>tradeNo=" + tradeNo + "</p>"
+                + "<p>orderId=" + orderId + "</p>"
+                + "<p>已完成渠道Out审计落库，当前为联调占位页。</p>"
+                + "</body></html>");
         response.getWriter().flush();
     }
 }
