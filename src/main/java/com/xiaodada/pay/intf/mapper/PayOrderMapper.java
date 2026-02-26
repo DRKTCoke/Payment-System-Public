@@ -10,6 +10,9 @@ public interface PayOrderMapper {
     @Select("select * from yike_pay_order where id=#{id}")
     public PayOrder loadById(int id);
 
+    @Select("select id from yike_pay_order where id=#{id} for update")
+    Integer lockIdForUpdate(int id);
+
     @Insert("insert into yike_pay_order(UserId,BizOrderId,BizId,Amount,Status,PlatformId,CallbackUrl,ReturnUrl,AddTime,UpdateTime,UserIp,Title,Msg) values(#{userId},#{bizOrderId},#{bizId},\n" +
             "#{amount},#{status},#{platformId},#{callbackUrl},\n" +
             "#{returnUrl},now(),now(),#{userIp},#{title},#{msg})")

@@ -116,6 +116,7 @@ public class PayUnipayController extends BaseController{
                 unipayDO.getOrderId(),
                 unipayDO.getPayChannel(),
                 unipayDO.getPayMethod());
+        boolean degradeToDbLockPath = false;
         try {
             boolean lockOk = redisUtils.setNxEx(lockKey, "1", INIT_PAY_IDEMPOTENT_LOCK_SECONDS);
             if(lockOk){
@@ -128,14 +129,30 @@ public class PayUnipayController extends BaseController{
                 return ResponseDO.fail("请求处理中，请勿重复提交");
             }
         } catch (Exception e) {
-            // Redis 异常时降级：继续走后续复用/入库兜底逻辑，避免支付初始化整体不可用
-            log.error("init pay idempotent lock unavailable, degrade to db dedupe path, orderId={}, userId={}, lockKey={}",
+            // Redis 异常时降级：使用 DB 行锁兜底，避免并发插入重复 unipay
+            degradeToDbLockPath = true;
+            log.error("init pay idempotent lock unavailable, degrade to db lock path, orderId={}, userId={}, lockKey={}",
                     unipayDO.getOrderId(), unipayDO.getUserId(), lockKey, e);
         }
 
         //3 复用：同一订单+同渠道+同方式，优先复用已有未支付 unipay，避免重复插入
-        PayUnipay latestNotPay = payUnipayService.loadLatestNotPay(unipayDO.getUserId(),
-                unipayDO.getOrderId(), unipayDO.getPayChannel(), unipayDO.getPayMethod());
+        PayUnipay latestNotPay;
+        if (degradeToDbLockPath) {
+            PayUnipay candidate = new PayUnipay();
+            candidate.setAmount(unipayDO.getAmount());
+            candidate.setCouponId(0);
+            candidate.setOrderId(unipayDO.getOrderId());
+            candidate.setPayChannel(unipayDO.getPayChannel());
+            candidate.setPayMethod(unipayDO.getPayMethod());
+            candidate.setUserId(unipayDO.getUserId());
+            PayUnipay lockedResult = payUnipayService.createOrReuseWithOrderLock(candidate, UNIPAY_REUSE_WINDOW_MILLIS);
+            unipayDO.setUnipayId(lockedResult.getId());
+            return callEngine(unipayDO);
+        } else {
+            latestNotPay = payUnipayService.loadLatestNotPay(unipayDO.getUserId(),
+                    unipayDO.getOrderId(), unipayDO.getPayChannel(), unipayDO.getPayMethod());
+        }
+
         if (latestNotPay != null && latestNotPay.getAddTime() != null) {
             long diff = System.currentTimeMillis() - latestNotPay.getAddTime().getTime();
             if (diff >= 0 && diff <= UNIPAY_REUSE_WINDOW_MILLIS) {

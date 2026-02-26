@@ -4,11 +4,13 @@ package com.xiaodada.pay.service.pay;
 import com.xiaodada.pay.intf.DO.PayCallbackDO;
 import com.xiaodada.pay.intf.entity.PayUnipay;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
+import com.xiaodada.pay.intf.mapper.PayOrderMapper;
 import com.xiaodada.pay.intf.mapper.PayUnipayMapper;
 import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.pay.PayUnipayService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 
@@ -21,6 +23,9 @@ public class PayUnipayServiceImpl implements PayUnipayService {
     private PayUnipayMapper payUnipayMapper;
     @Resource
     private PayOrderService payOrderService;
+
+    @Resource
+    private PayOrderMapper payOrderMapper;
 
     @Override
     public PayUnipay loadById(int id) {
@@ -69,6 +74,24 @@ public class PayUnipayServiceImpl implements PayUnipayService {
     public java.util.List<PayUnipay> listByStatusAndUpdateTime(int status, java.util.Date start, java.util.Date end) {
         return payUnipayMapper.listByStatusAndUpdateTime(status, start, end);
     }
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public PayUnipay createOrReuseWithOrderLock(PayUnipay payUnipay, long reuseWindowMillis) {
+        payOrderMapper.lockIdForUpdate(payUnipay.getOrderId());
+
+        PayUnipay latestNotPay = payUnipayMapper.loadLatestNotPay(payUnipay.getUserId(),
+                payUnipay.getOrderId(), payUnipay.getPayChannel(), payUnipay.getPayMethod());
+        if (latestNotPay != null && latestNotPay.getAddTime() != null) {
+            long diff = System.currentTimeMillis() - latestNotPay.getAddTime().getTime();
+            if (diff >= 0 && diff <= reuseWindowMillis) {
+                return latestNotPay;
+            }
+        }
+
+        payUnipayMapper.insert(payUnipay);
+        return payUnipay;
+    }
+
     @Override
     public PayUnipay loadLatestNotPay(int userId, int orderId, int payChannel, int payMethod) {
         return payUnipayMapper.loadLatestNotPay(userId, orderId, payChannel, payMethod);
