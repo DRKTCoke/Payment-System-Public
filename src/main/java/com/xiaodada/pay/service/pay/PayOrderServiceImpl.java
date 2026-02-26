@@ -8,6 +8,7 @@ import com.xiaodada.pay.intf.enums.OrderStatusEnum;
 import com.xiaodada.pay.intf.mapper.PayOrderMapper;
 import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
+import com.xiaodada.pay.task.BizCallbackAckHelper;
 import com.xiaodada.pay.task.PayBizCallbackRetryService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -83,17 +84,17 @@ public class PayOrderServiceImpl implements PayOrderService {
         }
         log.info("biz callback sync ret={}, payOrderId={}", ret, order.getId());
 
-        if (!"true".equalsIgnoreCase(ret)) {
-            payBizCallbackRetryService.enqueueRetryIfAbsent(
-                    order.getId(),
-                    order.getBizId(),
-                    order.getBizOrderId(),
-                    order.getUserId(),
-                    order.getAmount().toString(),
-                    order.getCallbackUrl(),
-                    ret
-            );
-        }
+        boolean syncSuccess = BizCallbackAckHelper.isSuccessAck(ret);
+        payBizCallbackRetryService.recordSyncCallbackResultIfAbsent(
+                order.getId(),
+                order.getBizId(),
+                order.getBizOrderId(),
+                order.getUserId(),
+                order.getAmount().toString(),
+                order.getCallbackUrl(),
+                ret,
+                syncSuccess
+        );
         return true;
     }
 

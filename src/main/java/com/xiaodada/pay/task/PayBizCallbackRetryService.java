@@ -21,7 +21,14 @@ public class PayBizCallbackRetryService {
     @Resource
     private PayBizNotifyMapper payBizNotifyMapper;
 
-    public void enqueueRetryIfAbsent(int payOrderId, int bizId, int bizOrderId, int userId, String amount, String callbackUrl, String lastResponse) {
+    public void recordSyncCallbackResultIfAbsent(int payOrderId,
+                                                 int bizId,
+                                                 int bizOrderId,
+                                                 int userId,
+                                                 String amount,
+                                                 String callbackUrl,
+                                                 String lastResponse,
+                                                 boolean syncSuccess) {
         PayBizNotify existing = payBizNotifyMapper.loadByPayOrderId(payOrderId);
         if (existing != null) {
             return;
@@ -33,10 +40,16 @@ public class PayBizCallbackRetryService {
         notify.setUserId(userId);
         notify.setAmount(amount);
         notify.setCallbackUrl(callbackUrl);
-        notify.setNotifyStatus(0);
-        notify.setNotifyCount(0);
-        notify.setNextNotifyTime(new Date(System.currentTimeMillis() + RETRY_MINUTES[0] * 60L * 1000L));
         notify.setLastResponse(lastResponse);
+        if (syncSuccess) {
+            notify.setNotifyStatus(1);
+            notify.setNotifyCount(1);
+            notify.setNextNotifyTime(null);
+        } else {
+            notify.setNotifyStatus(0);
+            notify.setNotifyCount(0);
+            notify.setNextNotifyTime(new Date(System.currentTimeMillis() + RETRY_MINUTES[0] * 60L * 1000L));
+        }
         payBizNotifyMapper.insert(notify);
     }
 
@@ -67,7 +80,7 @@ public class PayBizCallbackRetryService {
         }
 
         int nextCount = currentCount + 1;
-        if ("true".equalsIgnoreCase(ret)) {
+        if (BizCallbackAckHelper.isSuccessAck(ret)) {
             payBizNotifyMapper.updateNotify(notify.getId(), 1, nextCount, null, ret);
             log.info("biz callback notify success, payOrderId={}, retryCount={}", notify.getPayOrderId(), nextCount);
             return;
