@@ -102,6 +102,15 @@ public class PayUnipayController extends BaseController{
     public ResponseDO toPay(PayUnipayDO unipayDO, HttpServletRequest request)  {
         log.info("to pay unipay  , unipay = :" + unipayDO);
 
+        int loginUserId = UserUtils.dealuser(DOMAIN, request);
+        if (loginUserId == 0) {
+            return ResponseDO.fail("请先登录");
+        }
+        if (unipayDO != null) {
+            // userId 只能以会话用户为准，避免请求参数伪造
+            unipayDO.setUserId(loginUserId);
+        }
+
         //1 参数检验
         String ret = validate(unipayDO);
         if(!StringUtils.equals(ret, SUCCESS)){
@@ -199,8 +208,8 @@ public class PayUnipayController extends BaseController{
         if (unipayDO == null) {
             return "参数不存在";
         }
-        if (unipayDO.getOrderId() <= 0
-                || unipayDO.getAmount().compareTo(BigDecimal.ZERO) == -1) {
+        if (unipayDO.getOrderId() <= 0 || unipayDO.getAmount() == null
+                || unipayDO.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             return "参数不正确";
         }
         // 支付渠道和支付方式是否存在
@@ -216,6 +225,11 @@ public class PayUnipayController extends BaseController{
         //还有这里注意对payOrder的归属的校验
         if (payOrder == null || payOrder.getUserId()!=unipayDO.getUserId()||
                 payOrder.getStatus() != OrderStatusEnum.NotPay.getId()) {
+            return "参数不正确";
+        }
+
+        // 金额必须与订单金额一致，防止前端参数篡改
+        if (payOrder.getAmount() == null || payOrder.getAmount().compareTo(unipayDO.getAmount()) != 0) {
             return "参数不正确";
         }
         return SUCCESS;
