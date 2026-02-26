@@ -70,6 +70,11 @@ public class PayEngineServiceImpl implements PayEngineService {
     }
 
     @Override
+    public PayEngine loadLatestMainByUnipayAndTypeAndStatus(int unipayId, int engineType, int status) {
+        return payEngineMapper.loadLatestMainByUnipayAndTypeAndStatus(unipayId, engineType, status);
+    }
+
+    @Override
     public int updateStatusByMainEngineId(int engineId, OrderStatusEnum orderStatusEnum, String userIp) {
         //1 通过主指令查子指令
         List<PayEngine> engineList = getSubEngineList(engineId);
