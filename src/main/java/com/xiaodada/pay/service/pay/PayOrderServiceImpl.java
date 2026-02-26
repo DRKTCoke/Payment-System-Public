@@ -8,6 +8,8 @@ import com.xiaodada.pay.intf.enums.OrderStatusEnum;
 import com.xiaodada.pay.intf.mapper.PayOrderMapper;
 import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
+import com.xiaodada.pay.task.BizCallbackAckHelper;
+import com.xiaodada.pay.task.PayBizCallbackRetryService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +23,9 @@ public class PayOrderServiceImpl implements PayOrderService {
 
     @Resource
     private PayOrderMapper payOrderMapper;
+
+    @Resource
+    private PayBizCallbackRetryService payBizCallbackRetryService;
 
     @Override
     public PayOrder loadById(int id) {
@@ -65,16 +70,32 @@ public class PayOrderServiceImpl implements PayOrderService {
         if (updated == 0) {
             return true;
         }
-        //4 回调业务端
-
+        //4 先同步回调业务端，失败后再进入增量保底通知（1m/3m/5m）
         Map<String, String> map = new HashMap<String, String>();
         map.put("bizOrderId", order.getBizOrderId() + "");
         map.put("amount", order.getAmount().toString());
         map.put("userId", order.getUserId() + "");
-        String ret = HttpClientUtils.executePostHttpClientUTF( "http://127.0.0.1:8080" + order.getCallbackUrl(), map);
-        log.info("ret =:" + ret);
 
-        return ret.equals("true")?true:false;
+        String ret;
+        try {
+            ret = HttpClientUtils.executePostHttpClientUTF("http://127.0.0.1:8080" + order.getCallbackUrl(), map);
+        } catch (Exception e) {
+            ret = "EXCEPTION:" + e.getMessage();
+        }
+        log.info("biz callback sync ret={}, payOrderId={}", ret, order.getId());
+
+        boolean syncSuccess = BizCallbackAckHelper.isSuccessAck(ret);
+        payBizCallbackRetryService.recordSyncCallbackResultIfAbsent(
+                order.getId(),
+                order.getBizId(),
+                order.getBizOrderId(),
+                order.getUserId(),
+                order.getAmount().toString(),
+                order.getCallbackUrl(),
+                ret,
+                syncSuccess
+        );
+        return true;
     }
 
 

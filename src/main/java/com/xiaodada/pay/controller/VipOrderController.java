@@ -228,19 +228,20 @@ public class VipOrderController extends BaseController{
 
     @PostMapping("/orderCallback")
     @ResponseBody
-    public boolean callback(PayBizInfoDO infoDO, HttpServletRequest request){
+    public ResponseDO callback(PayBizInfoDO infoDO, HttpServletRequest request){
         VipOrder order = vipOrderService.loadById(infoDO.getBizOrderId());
-        //
         if(order == null){
-            return false;
+            return ResponseDO.fail("biz order not found");
         }
         if( order.getStatus() != OrderStatusEnum.PaySuccess.getId()){
-            //更新
             order.setStatus(OrderStatusEnum.PaySuccess.getId());
             vipOrderService.update(order);
         }
 
-        return  true;
+        Map<String, Object> ack = new HashMap<String, Object>();
+        ack.put("ack", "SUCCESS");
+        ack.put("bizOrderId", infoDO.getBizOrderId());
+        return ResponseDO.success(ack);
 
     }
 
