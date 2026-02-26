@@ -117,11 +117,17 @@ public class PayUnipayController extends BaseController{
                 unipayDO.getOrderId(),
                 unipayDO.getPayChannel(),
                 unipayDO.getPayMethod());
-        boolean lockOk = redisUtils.setNxEx(lockKey, "1", INIT_PAY_IDEMPOTENT_LOCK_SECONDS);
-        if (!lockOk) {
-            log.warn("init pay idempotent lock hit, orderId={}, userId={}, lockKey={}",
-                    unipayDO.getOrderId(), unipayDO.getUserId(), lockKey);
-            return ResponseDO.fail("请求处理中，请勿重复提交");
+        try {
+            boolean lockOk = redisUtils.setNxEx(lockKey, "1", INIT_PAY_IDEMPOTENT_LOCK_SECONDS);
+            if (!lockOk) {
+                log.warn("init pay idempotent lock hit, orderId={}, userId={}, lockKey={}",
+                        unipayDO.getOrderId(), unipayDO.getUserId(), lockKey);
+                return ResponseDO.fail("请求处理中，请勿重复提交");
+            }
+        } catch (Exception e) {
+            // Redis 异常时降级：继续走后续复用/入库兜底逻辑，避免支付初始化整体不可用
+            log.error("init pay idempotent lock unavailable, degrade to db dedupe path, orderId={}, userId={}, lockKey={}",
+                    unipayDO.getOrderId(), unipayDO.getUserId(), lockKey, e);
         }
 
         //3 复用：同一订单+同渠道+同方式，优先复用已有未支付 unipay，避免重复插入
@@ -154,6 +160,7 @@ public class PayUnipayController extends BaseController{
         return callEngine(unipayDO);
 
     }
+
 
     private ResponseDO callEngine(PayUnipayDO unipayDO) {
         String json = JsonUtils.toStr(unipayDO);
