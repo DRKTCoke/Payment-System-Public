@@ -1,6 +1,7 @@
 package com.xiaodada.pay.config;
 
 import com.xiaodada.pay.task.PayChannelToEngineCompensationJob;
+import com.xiaodada.pay.task.PayBizCallbackRetryJob;
 import com.xiaodada.pay.task.PayEngineToUnipayCompensationJob;
 import com.xiaodada.pay.task.PayUnipayToOrderCompensationJob;
 import org.quartz.JobDetail;
@@ -12,6 +13,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.quartz.SchedulerFactoryBean;
+
+import java.util.Date;
 
 import static org.quartz.JobBuilder.newJob;
 
@@ -51,6 +54,7 @@ public class QuartzConfig {
         return TriggerBuilder.newTrigger()
                 .forJob(payChannelToEngineJobDetail)
                 .withIdentity("payChannelToEngineCompensationTrigger")
+                .startAt(futureSeconds(0))
                 .withSchedule(SimpleScheduleBuilder.simpleSchedule().withIntervalInMinutes(1).repeatForever())
                 .build();
     }
@@ -68,6 +72,7 @@ public class QuartzConfig {
         return TriggerBuilder.newTrigger()
                 .forJob(payEngineToUnipayJobDetail)
                 .withIdentity("payEngineToUnipayCompensationTrigger")
+                .startAt(futureSeconds(20))
                 .withSchedule(SimpleScheduleBuilder.simpleSchedule().withIntervalInMinutes(1).repeatForever())
                 .build();
     }
@@ -85,7 +90,30 @@ public class QuartzConfig {
         return TriggerBuilder.newTrigger()
                 .forJob(payUnipayToOrderJobDetail)
                 .withIdentity("payUnipayToOrderCompensationTrigger")
+                .startAt(futureSeconds(40))
                 .withSchedule(SimpleScheduleBuilder.simpleSchedule().withIntervalInMinutes(1).repeatForever())
                 .build();
+    }
+
+    @Bean
+    public JobDetail payBizCallbackRetryJobDetail() {
+        return newJob(PayBizCallbackRetryJob.class)
+                .withIdentity("payBizCallbackRetryJob")
+                .storeDurably()
+                .build();
+    }
+
+    @Bean
+    public Trigger payBizCallbackRetryTrigger(JobDetail payBizCallbackRetryJobDetail) {
+        return TriggerBuilder.newTrigger()
+                .forJob(payBizCallbackRetryJobDetail)
+                .withIdentity("payBizCallbackRetryTrigger")
+                .startAt(futureSeconds(50))
+                .withSchedule(SimpleScheduleBuilder.simpleSchedule().withIntervalInMinutes(1).repeatForever())
+                .build();
+    }
+
+    private Date futureSeconds(int seconds) {
+        return new Date(System.currentTimeMillis() + seconds * 1000L);
     }
 }
