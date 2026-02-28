@@ -96,18 +96,13 @@ public class VipOrderController extends BaseController{
             OrderStatusEnum bizStatus = OrderStatusEnum.getById(vipOrder.getStatus());
             row.put("bizStatus", bizStatus == null ? "未知" : bizStatus.getName());
 
+            boolean canContinuePay = bizStatus == OrderStatusEnum.NotPay;
+            boolean canRefund = bizStatus == OrderStatusEnum.PaySuccess;
+            row.put("canContinuePay", canContinuePay);
+            row.put("canRefund", canRefund);
+
             PayOrder payOrder = payOrderService.loadByBizIdAndBizOrderId(BizEnum.VIP, vipOrder.getId());
-            if (payOrder == null) {
-                row.put("canContinuePay", false);
-                row.put("payExpired", false);
-                row.put("canRefund", false);
-            } else {
-                boolean notPay = payOrder.getStatus() == OrderStatusEnum.NotPay.getId();
-                boolean expired = isExpired(payOrder.getAddTime(), PAY_CONTINUE_WINDOW_MILLIS);
-                row.put("canContinuePay", notPay && !expired);
-                row.put("payExpired", notPay && expired);
-                row.put("canRefund", payOrder.getStatus() == OrderStatusEnum.PaySuccess.getId());
-            }
+            row.put("paymentHint", buildPaymentHint(bizStatus, payOrder));
             rows.add(row);
         }
 
@@ -224,6 +219,29 @@ public class VipOrderController extends BaseController{
         }
         long diff = System.currentTimeMillis() - addTime.getTime();
         return diff > windowMillis;
+    }
+
+    private String buildPaymentHint(OrderStatusEnum bizStatus, PayOrder payOrder) {
+        if (bizStatus == null || payOrder == null) {
+            return "";
+        }
+
+        if (bizStatus == OrderStatusEnum.NotPay) {
+            if (payOrder.getStatus() != OrderStatusEnum.NotPay.getId()) {
+                return "支付状态同步中，请稍后刷新";
+            }
+            if (isExpired(payOrder.getAddTime(), PAY_CONTINUE_WINDOW_MILLIS)) {
+                return "支付单超过15分钟未支付，继续支付可能失败";
+            }
+            return "";
+        }
+
+        if (bizStatus == OrderStatusEnum.PaySuccess
+                && payOrder.getStatus() != OrderStatusEnum.PaySuccess.getId()) {
+            return "支付结果回写中，请稍后刷新";
+        }
+
+        return "";
     }
 
     @PostMapping("/orderCallback")
