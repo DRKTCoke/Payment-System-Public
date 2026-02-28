@@ -78,6 +78,7 @@ public class VipOrderController extends BaseController{
         }
         model.addAttribute("goods", "618超值会员卡");
         model.addAttribute("amount", "298");
+        model.addAttribute("isLogin", true);
         return "vipOrder";
     }
 
@@ -107,6 +108,7 @@ public class VipOrderController extends BaseController{
         }
 
         model.addAttribute("rows", rows);
+        model.addAttribute("isLogin", true);
         return "vipOrderList";
     }
 
@@ -127,6 +129,8 @@ public class VipOrderController extends BaseController{
         OrderStatusEnum bizStatus = OrderStatusEnum.getById(vipOrder.getStatus());
         model.addAttribute("vipOrder", vipOrder);
         model.addAttribute("bizStatus", bizStatus == null ? "未知" : bizStatus.getName());
+        model.addAttribute("canContinuePay", bizStatus == OrderStatusEnum.NotPay);
+        model.addAttribute("isLogin", true);
         return "vipOrderDetail";
     }
 

@@ -19,12 +19,13 @@
         .hint strong { display:block; margin-bottom:6px; }
         .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
         .btn { appearance:none; border:1px solid var(--line); background:#fff; padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:600; }
+        .btn.home { margin-left:auto; }
         .btn.primary { background:#111; color:#fff; border-color:#111; }
         .btn:active { transform: translateY(1px); }
         .footer { margin-top:14px; font-size:12px; color: var(--muted); display:flex; justify-content:space-between; gap:10px; }
         .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
         .jump { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px dashed #c9f0d6; background:#f2fff6; color:#16794c; }
-        @media (max-width: 560px){ .grid { grid-template-columns: 1fr; } .footer { flex-direction: column; } }
+        @media (max-width: 560px){ .grid { grid-template-columns: 1fr; } .footer { flex-direction: column; } .btn.home { margin-left:0; } }
     </style>
 </head>
 <body>
@@ -69,11 +70,14 @@
 
         <div class="actions">
             <button class="btn primary" onclick="location.reload()">手动刷新</button>
-            <button class="btn" onclick="location.href='/pay/order/${order.id!0}'">返回订单</button>
-            <#if bizDetailUrl??>
-                <button class="btn" onclick="location.href='${bizDetailUrl}'">去业务订单详情</button>
+            <#if (order.status!0) == 1>
+                <#if bizDetailUrl??>
+                    <button class="btn" onclick="location.href='${bizDetailUrl}'">订单详情</button>
+                </#if>
+            <#else>
+                <button class="btn" onclick="location.href='/pay/order/${order.id!0}'">返回订单</button>
             </#if>
-            <button class="btn" onclick="location.href='/'">回首页</button>
+            <button class="btn home" onclick="location.href='/'">回首页</button>
         </div>
 
         <#if bizDetailUrl??>
