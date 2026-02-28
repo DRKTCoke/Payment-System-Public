@@ -58,10 +58,11 @@
         .btn{
             appearance:none; border:1px solid var(--line); background:#fff;
             padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:700;
-            text-decoration:none; color:#111;
+            text-decoration:none; color:#111; font:inherit; line-height:1.2;
         }
+        .btn.home{margin-left:auto;}
 
-        @media (max-width:620px){ .hero{align-items:flex-start;} .grid{grid-template-columns:1fr;} }
+        @media (max-width:620px){ .hero{align-items:flex-start;} .grid{grid-template-columns:1fr;} .btn.home{margin-left:0;} }
     </style>
 </head>
 <body>
@@ -115,7 +116,7 @@
             <#else>
                 <a class="btn" href="/vip/order/toPay">再买一单</a>
             </#if>
-            <a class="btn" href="/">返回首页</a>
+            <a class="btn home" href="/">返回首页</a>
         </div>
     </div>
 </div>
