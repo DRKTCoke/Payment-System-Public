@@ -99,7 +99,7 @@ public class PayUnipayController extends BaseController{
      */
     @RequestMapping("/ajax/toPay")
     @ResponseBody
-    public ResponseDO toPay(PayUnipayDO unipayDO, HttpServletRequest request)  {
+    public ResponseDO toPay(PayUnipayDO unipayDO, HttpServletRequest request) throws Exception {
         log.info("to pay unipay  , unipay = :" + unipayDO);
 
         int loginUserId = UserUtils.dealuser(DOMAIN, request);
