@@ -25,7 +25,8 @@ public class WeixinH5Strategy implements PayStrategy {
 
     @Override
     public boolean supports(PayChannelEnum channelEnum, PayMethodEnum methodEnum) {
-        return PayChannelEnum.WeiXin == channelEnum && PayMethodEnum.ScanCodePay == methodEnum;
+        return PayChannelEnum.WeiXin == channelEnum
+                && (PayMethodEnum.ScanCodePay == methodEnum || PayMethodEnum.PagePay == methodEnum);
     }
 
     @Override
