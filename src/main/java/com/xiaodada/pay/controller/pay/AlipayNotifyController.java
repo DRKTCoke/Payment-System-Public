@@ -132,9 +132,15 @@ public class AlipayNotifyController extends BaseController {
 
         // Redis 10s幂等锁
         String lockKey = String.format("pay:notify:alipay:%s:%s", redisConstant.getEnvName(), tradeNo);
-        boolean lockOk = redisUtils.setNxEx(lockKey, "1", 10);
-        log.info("redis host={}, port={}, env={}", redisConstant.getIp(), redisConstant.getPort(), redisConstant.getEnvName());
-        log.info("notify try lock, lockkey={}, tradeNo={}", lockKey, tradeNo);
+        boolean lockOk = true;
+        try {
+            lockOk = RedisUtils.setNxEx(lockKey, "1", 10);
+            log.info("redis host={}, port={}, env={}", redisConstant.getIp(), redisConstant.getPort(), redisConstant.getEnvName());
+            log.info("notify try lock, lockkey={}, tradeNo={}", lockKey, tradeNo);
+        } catch (Exception e) {
+            // Redis异常时失败放开，避免回调链路因缓存抖动返回500并触发重试风暴
+            log.error("notify lock exception, tradeNo={}, lockKey={}", tradeNo, lockKey, e);
+        }
         if (!lockOk) {
             log.info("notify lock hit, tradeNo={}, lockKey={}", tradeNo, lockKey);
 
