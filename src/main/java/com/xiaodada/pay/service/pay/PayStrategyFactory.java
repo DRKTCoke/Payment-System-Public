@@ -25,7 +25,7 @@ public class PayStrategyFactory implements BeanFactoryAware {
         }
 
         if(channelEnum == PayChannelEnum.WeiXin && methodEnum == PayMethodEnum.ScanCodePay){
-            return (WeixinH5Strategy) beanFactory.getBean("WeixinH5Strategy");
+            return (WeixinH5Strategy) beanFactory.getBean("weixinH5Strategy");
         }
 
         return  null;
