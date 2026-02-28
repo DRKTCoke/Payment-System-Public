@@ -34,4 +34,12 @@ public interface PayChannelMapper {
     java.util.List<PayChannelAudit> listBySourceAndUpdateTime(@Param("source") int source,
                                                               @Param("start") java.util.Date start,
                                                               @Param("end") java.util.Date end);
+
+    @Select("select count(1) > 0 from yike_pay_channel_audit out_audit " +
+            "join yike_pay_channel_audit async_audit on out_audit.TradeNo = async_audit.TradeNo " +
+            "where out_audit.OrderId=#{orderId} and out_audit.Source=#{outSource} and async_audit.Source=#{asyncSource}")
+    boolean existsAsyncSuccessEvidenceByOrderId(@Param("orderId") int orderId,
+                                                @Param("outSource") int outSource,
+                                                @Param("asyncSource") int asyncSource);
+
 }
