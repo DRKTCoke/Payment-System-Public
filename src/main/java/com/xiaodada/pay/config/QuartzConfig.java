@@ -4,6 +4,7 @@ import com.xiaodada.pay.task.PayChannelToEngineCompensationJob;
 import com.xiaodada.pay.task.PayBizCallbackRetryJob;
 import com.xiaodada.pay.task.PayEngineToUnipayCompensationJob;
 import com.xiaodada.pay.task.PayUnipayToOrderCompensationJob;
+import com.xiaodada.pay.task.PayOrderTimeoutCloseJob;
 import org.quartz.JobDetail;
 import org.quartz.SimpleScheduleBuilder;
 import org.quartz.Trigger;
@@ -55,6 +56,25 @@ public class QuartzConfig {
                 .forJob(payChannelToEngineJobDetail)
                 .withIdentity("payChannelToEngineCompensationTrigger")
                 .startAt(futureSeconds(0))
+                .withSchedule(SimpleScheduleBuilder.simpleSchedule().withIntervalInMinutes(1).repeatForever())
+                .build();
+    }
+
+
+    @Bean
+    public JobDetail payOrderTimeoutCloseJobDetail() {
+        return newJob(PayOrderTimeoutCloseJob.class)
+                .withIdentity("payOrderTimeoutCloseJob")
+                .storeDurably()
+                .build();
+    }
+
+    @Bean
+    public Trigger payOrderTimeoutCloseTrigger(JobDetail payOrderTimeoutCloseJobDetail) {
+        return TriggerBuilder.newTrigger()
+                .forJob(payOrderTimeoutCloseJobDetail)
+                .withIdentity("payOrderTimeoutCloseTrigger")
+                .startAt(futureSeconds(10))
                 .withSchedule(SimpleScheduleBuilder.simpleSchedule().withIntervalInMinutes(1).repeatForever())
                 .build();
     }

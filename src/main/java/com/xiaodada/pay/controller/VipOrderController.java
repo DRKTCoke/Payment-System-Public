@@ -233,14 +233,24 @@ public class VipOrderController extends BaseController{
         if(order == null){
             return ResponseDO.fail("biz order not found");
         }
-        if( order.getStatus() != OrderStatusEnum.PaySuccess.getId()){
-            order.setStatus(OrderStatusEnum.PaySuccess.getId());
-            vipOrderService.update(order);
+
+        int callbackStatus = infoDO.getStatus() == null ? OrderStatusEnum.PaySuccess.getId() : infoDO.getStatus();
+        if (callbackStatus == OrderStatusEnum.Closed.getId()) {
+            if (order.getStatus() == OrderStatusEnum.NotPay.getId()) {
+                order.setStatus(OrderStatusEnum.Closed.getId());
+                vipOrderService.update(order);
+            }
+        } else if (callbackStatus == OrderStatusEnum.PaySuccess.getId()) {
+            if (order.getStatus() != OrderStatusEnum.PaySuccess.getId()) {
+                order.setStatus(OrderStatusEnum.PaySuccess.getId());
+                vipOrderService.update(order);
+            }
         }
 
         Map<String, Object> ack = new HashMap<String, Object>();
         ack.put("ack", "SUCCESS");
         ack.put("bizOrderId", infoDO.getBizOrderId());
+        ack.put("status", callbackStatus);
         return ResponseDO.success(ack);
 
     }

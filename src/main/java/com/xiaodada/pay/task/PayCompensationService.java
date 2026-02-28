@@ -36,6 +36,7 @@ public class PayCompensationService {
     @Resource
     private PayOrderService payOrderService;
 
+
     public void compensateChannelToEngine() {
         TimeWindow window = buildWindow();
         List<PayChannelAudit> audits = payChannelService.listBySourceAndUpdateTime(
