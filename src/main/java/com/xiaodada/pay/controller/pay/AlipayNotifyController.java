@@ -134,7 +134,7 @@ public class AlipayNotifyController extends BaseController {
         String lockKey = String.format("pay:notify:alipay:%s:%s", redisConstant.getEnvName(), tradeNo);
         boolean lockOk = true;
         try {
-            lockOk = RedisUtils.setNxEx(lockKey, "1", 10);
+            lockOk = redisUtils.setNxEx(lockKey, "1", 10);
             log.info("redis host={}, port={}, env={}", redisConstant.getIp(), redisConstant.getPort(), redisConstant.getEnvName());
             log.info("notify try lock, lockkey={}, tradeNo={}", lockKey, tradeNo);
         } catch (Exception e) {

@@ -46,7 +46,7 @@ public class WeixinH5Strategy implements PayStrategy {
         channelAudit.setSource(PaySourceEnum.Out.getId());
         channelAudit.setTradeNo(tradeNO);
         channelAudit.setOutTradeNo("");
-        channelAudit.setMsg("weixin mock pay request accepted");
+        channelAudit.setMsg("mock");
         channelAudit.setUserIp("127.0.0.1");
         channelAudit.setPartnerId("weixin-mock");
         payChannelService.insert(channelAudit);
