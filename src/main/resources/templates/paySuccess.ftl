@@ -23,6 +23,7 @@
         .btn:active { transform: translateY(1px); }
         .footer { margin-top:14px; font-size:12px; color: var(--muted); display:flex; justify-content:space-between; gap:10px; }
         .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+        .jump { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px dashed #c9f0d6; background:#f2fff6; color:#16794c; }
         @media (max-width: 560px){ .grid { grid-template-columns: 1fr; } .footer { flex-direction: column; } }
     </style>
 </head>
@@ -69,8 +70,17 @@
         <div class="actions">
             <button class="btn primary" onclick="location.reload()">手动刷新</button>
             <button class="btn" onclick="location.href='/pay/order/${order.id!0}'">返回订单</button>
+            <#if bizDetailUrl??>
+                <button class="btn" onclick="location.href='${bizDetailUrl}'">去业务订单详情</button>
+            </#if>
             <button class="btn" onclick="location.href='/'">回首页</button>
         </div>
+
+        <#if bizDetailUrl??>
+            <div id="jumpBox" class="jump" style="display:none;">
+                支付成功，<span id="jumpCountdown" class="mono">5</span> 秒后自动跳转到业务订单详情。
+            </div>
+        </#if>
 
         <div class="footer">
             <div>本页自动刷新：<span id="pollInfo">—</span></div>
@@ -87,6 +97,28 @@
         var body  = document.getElementById("hintBody");
         var poll  = document.getElementById("pollInfo");
         var now   = document.getElementById("nowTime");
+        var jumpBox = document.getElementById("jumpBox");
+        var jumpCountdown = document.getElementById("jumpCountdown");
+        var bizDetailUrl = "${(bizDetailUrl!'')?js_string}";
+
+        function setupBizJump() {
+            if (!bizDetailUrl || !jumpBox || !jumpCountdown) {
+                return;
+            }
+            jumpBox.style.display = "block";
+            var left = 5;
+            jumpCountdown.textContent = String(left);
+
+            var timer = setInterval(function () {
+                left--;
+                if (left <= 0) {
+                    clearInterval(timer);
+                    location.href = bizDetailUrl;
+                    return;
+                }
+                jumpCountdown.textContent = String(left);
+            }, 1000);
+        }
 
         function setUI(type, badgeText, descText, titleText, bodyText) {
             badge.textContent = badgeText;
@@ -120,6 +152,7 @@
         if (statusId === 1) {
             setUI("ok", "状态：已支付", "支付成功", "支付完成", "支付已确认，可以安全离开本页面。");
             poll.textContent = "无需刷新";
+            setupBizJump();
             return;
         }
 

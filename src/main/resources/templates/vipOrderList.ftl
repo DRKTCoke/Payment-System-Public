@@ -19,6 +19,7 @@
         .empty { color:#667085; padding:16px 4px; }
         .btn { border:1px solid #ddd; background:#fff; border-radius:8px; padding:6px 10px; cursor:pointer; margin-right:6px; }
         .btn:hover { background:#f7f7f7; }
+        .hint { display:block; margin-top:4px; font-size:12px; color:#b54708; }
     </style>
 </head>
 <body>
@@ -55,14 +56,19 @@
                         <td>
                             <#if row["canContinuePay"]>
                                 <button class="btn" type="button" onclick="retryPay(${row["vipOrder"].id})">继续支付</button>
-                            <#elseif row["payExpired"]>
-                                <span class="pending">已取消</span>
+                            <#elseif row["bizStatus"] == '已关闭'>
+                                <span class="pending">已关闭</span>
                             </#if>
 
                             <#if row["canRefund"]>
                                 <button class="btn" type="button" onclick="refundOrder(${row["vipOrder"].id})">退款（占位）</button>
-                            <#elseif !row["canContinuePay"] && !row["payExpired"]>
+                            <#elseif !row["canContinuePay"] && row["bizStatus"] != '已关闭'>
                                 -
+                            </#if>
+                            <a class="btn" href="/vip/order/detail/${row["vipOrder"].id}" style="display:inline-block;text-decoration:none;color:#111;">详情</a>
+
+                            <#if row["paymentHint"]?? && row["paymentHint"]?length gt 0>
+                                <span class="hint">${row["paymentHint"]}</span>
                             </#if>
                         </td>
                     </tr>
