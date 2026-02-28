@@ -1,5 +1,7 @@
 package com.xiaodada.pay.task;
 
+import com.xiaodada.pay.intf.pay.PayOrderService;
+
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.DisallowConcurrentExecution;
 import org.quartz.Job;
@@ -14,12 +16,12 @@ import javax.annotation.Resource;
 @Slf4j
 public class PayOrderTimeoutCloseJob implements Job {
     @Resource
-    private PayCompensationService payCompensationService;
+    private PayOrderService payOrderService;
 
     @Override
     public void execute(JobExecutionContext context) throws JobExecutionException {
         log.info("job start: payOrderTimeoutCloseJob");
-        payCompensationService.closeTimeoutOrdersWithReconciliation();
+        payOrderService.closeTimeoutOrdersWithReconciliation();
         log.info("job end: payOrderTimeoutCloseJob");
     }
 }

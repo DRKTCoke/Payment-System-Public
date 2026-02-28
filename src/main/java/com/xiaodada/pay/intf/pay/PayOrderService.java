@@ -24,4 +24,6 @@ public interface PayOrderService {
 
     int updateStatusIfCurrent(int id, int expectedStatus, int targetStatus);
 
+    void closeTimeoutOrdersWithReconciliation();
+
 }

@@ -40,33 +40,6 @@ public class PayCompensationService {
     private PayOrderService payOrderService;
 
 
-    public void closeTimeoutOrdersWithReconciliation() {
-        Instant now = Instant.now();
-        Date start = Date.from(now.minus(ORDER_CLOSE_WINDOW_START_OFFSET));
-        Date end = Date.from(now.minus(ORDER_CLOSE_WINDOW_END_OFFSET));
-        List<PayOrder> candidates = payOrderService.listTimeoutNotPayOrders(start, end, ORDER_CLOSE_SCAN_LIMIT);
-        log.info("close timeout order scan, start={}, end={}, candidates={}", start, end, candidates.size());
-        int closed = 0;
-        int skippedByEvidence = 0;
-        for (PayOrder order : candidates) {
-            boolean hasSuccessEvidence = payChannelService.existsAsyncSuccessEvidenceByOrderId(order.getId());
-            if (hasSuccessEvidence) {
-                skippedByEvidence++;
-                log.info("close timeout order skipped by success evidence, orderId={}", order.getId());
-                continue;
-            }
-            int updated = payOrderService.updateStatusIfCurrent(
-                    order.getId(),
-                    OrderStatusEnum.NotPay.getId(),
-                    OrderStatusEnum.Closed.getId());
-            if (updated > 0) {
-                closed++;
-                log.info("close timeout order success, orderId={}", order.getId());
-            }
-        }
-        log.info("close timeout order done, closed={}, skippedByEvidence={}", closed, skippedByEvidence);
-    }
-
     public void compensateChannelToEngine() {
         TimeWindow window = buildWindow();
         List<PayChannelAudit> audits = payChannelService.listBySourceAndUpdateTime(

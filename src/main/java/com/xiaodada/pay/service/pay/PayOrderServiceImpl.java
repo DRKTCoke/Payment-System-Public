@@ -7,6 +7,7 @@ import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
 import com.xiaodada.pay.intf.mapper.PayOrderMapper;
 import com.xiaodada.pay.intf.pay.PayOrderService;
+import com.xiaodada.pay.intf.pay.PayChannelService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
 import com.xiaodada.pay.task.BizCallbackAckHelper;
 import com.xiaodada.pay.task.PayBizCallbackRetryService;
@@ -14,6 +15,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -21,11 +26,18 @@ import java.util.Map;
 @Slf4j
 public class PayOrderServiceImpl implements PayOrderService {
 
+    private static final Duration ORDER_CLOSE_WINDOW_START_OFFSET = Duration.ofMinutes(18);
+    private static final Duration ORDER_CLOSE_WINDOW_END_OFFSET = Duration.ofMinutes(15);
+    private static final int ORDER_CLOSE_SCAN_LIMIT = 200;
+
     @Resource
     private PayOrderMapper payOrderMapper;
 
     @Resource
     private PayBizCallbackRetryService payBizCallbackRetryService;
+
+    @Resource
+    private PayChannelService payChannelService;
 
     @Override
     public PayOrder loadById(int id) {
@@ -85,6 +97,7 @@ public class PayOrderServiceImpl implements PayOrderService {
         map.put("bizOrderId", order.getBizOrderId() + "");
         map.put("amount", order.getAmount().toString());
         map.put("userId", order.getUserId() + "");
+        map.put("status", OrderStatusEnum.PaySuccess.getId() + "");
 
         String ret;
         try {
@@ -108,5 +121,46 @@ public class PayOrderServiceImpl implements PayOrderService {
         return true;
     }
 
+    @Override
+    public void closeTimeoutOrdersWithReconciliation() {
+        Instant now = Instant.now();
+        Date start = Date.from(now.minus(ORDER_CLOSE_WINDOW_START_OFFSET));
+        Date end = Date.from(now.minus(ORDER_CLOSE_WINDOW_END_OFFSET));
+        List<PayOrder> candidates = listTimeoutNotPayOrders(start, end, ORDER_CLOSE_SCAN_LIMIT);
+        log.info("close timeout order scan, start={}, end={}, candidates={}", start, end, candidates.size());
+        int closed = 0;
+        int skippedByEvidence = 0;
+        for (PayOrder order : candidates) {
+            boolean hasSuccessEvidence = payChannelService.existsAsyncSuccessEvidenceByOrderId(order.getId());
+            if (hasSuccessEvidence) {
+                skippedByEvidence++;
+                log.info("close timeout order skipped by success evidence, orderId={}", order.getId());
+                continue;
+            }
+            int updated = updateStatusIfCurrent(order.getId(), OrderStatusEnum.NotPay.getId(), OrderStatusEnum.Closed.getId());
+            if (updated > 0) {
+                closed++;
+                notifyBizOrderStatus(order, OrderStatusEnum.Closed.getId());
+                log.info("close timeout order success, orderId={}", order.getId());
+            }
+        }
+        log.info("close timeout order done, closed={}, skippedByEvidence={}", closed, skippedByEvidence);
+    }
+
+    private void notifyBizOrderStatus(PayOrder order, int status) {
+        Map<String, String> map = new HashMap<String, String>();
+        map.put("bizOrderId", order.getBizOrderId() + "");
+        map.put("amount", order.getAmount().toString());
+        map.put("userId", order.getUserId() + "");
+        map.put("status", status + "");
+
+        String ret;
+        try {
+            ret = HttpClientUtils.executePostHttpClientUTF("http://127.0.0.1:8080" + order.getCallbackUrl(), map);
+        } catch (Exception e) {
+            ret = "EXCEPTION:" + e.getMessage();
+        }
+        log.info("biz status callback ret={}, payOrderId={}, status={}", ret, order.getId(), status);
+    }
 
 }

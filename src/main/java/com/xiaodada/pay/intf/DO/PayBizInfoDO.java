@@ -15,4 +15,5 @@ public class PayBizInfoDO {
     private int bizOrderId;
     private BigDecimal amount;
     private int userId;
+    private Integer status;
 }
