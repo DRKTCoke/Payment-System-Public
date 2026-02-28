@@ -20,7 +20,8 @@ public interface PayOrderService {
 
     int updateStatusIfNotPay(PayOrder order);
 
+    java.util.List<PayOrder> listTimeoutNotPayOrders(java.util.Date start, java.util.Date end, int limit);
 
-
+    int updateStatusIfCurrent(int id, int expectedStatus, int targetStatus);
 
 }
