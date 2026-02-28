@@ -8,6 +8,7 @@ import com.xiaodada.pay.config.AlipayProperties;
 import com.xiaodada.pay.intf.DO.PayChannelDO;
 import com.xiaodada.pay.intf.entity.PayChannelAudit;
 import com.xiaodada.pay.intf.enums.PayChannelEnum;
+import com.xiaodada.pay.intf.enums.PayMethodEnum;
 import com.xiaodada.pay.intf.enums.PaySourceEnum;
 import com.xiaodada.pay.intf.pay.PayChannelService;
 import com.xiaodada.pay.intf.pay.PayStrategy;
@@ -36,6 +37,11 @@ public class AlipayPagePayStrategy implements PayStrategy {
     private static final long REUSE_WINDOW_MILLIS = Duration.ofMinutes(15).toMillis();
 
     private final ObjectMapper om = new ObjectMapper();
+
+    @Override
+    public boolean supports(PayChannelEnum channelEnum, PayMethodEnum methodEnum) {
+        return PayChannelEnum.Alipay == channelEnum && PayMethodEnum.PagePay == methodEnum;
+    }
 
     @Override
     public String pay(PayChannelDO channelDO) {
