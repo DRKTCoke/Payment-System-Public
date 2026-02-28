@@ -48,8 +48,8 @@ public class PayOrderServiceImpl implements PayOrderService {
     }
 
     @Override
-    public java.util.List<PayOrder> listTimeoutNotPayOrders(java.util.Date deadline, int limit) {
-        return payOrderMapper.listTimeoutNotPayOrders(deadline, limit);
+    public java.util.List<PayOrder> listTimeoutNotPayOrders(java.util.Date start, java.util.Date end, int limit) {
+        return payOrderMapper.listTimeoutNotPayOrders(start, end, limit);
     }
 
     @Override

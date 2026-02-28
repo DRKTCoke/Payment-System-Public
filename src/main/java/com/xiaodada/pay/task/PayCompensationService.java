@@ -26,7 +26,8 @@ import java.util.List;
 public class PayCompensationService {
     private static final Duration WINDOW_START_OFFSET = Duration.ofMinutes(18).plusSeconds(30);
     private static final Duration WINDOW_END_OFFSET = Duration.ofMinutes(15).minusSeconds(15);
-    private static final Duration ORDER_CLOSE_TIMEOUT = Duration.ofMinutes(15);
+    private static final Duration ORDER_CLOSE_WINDOW_START_OFFSET = Duration.ofMinutes(18);
+    private static final Duration ORDER_CLOSE_WINDOW_END_OFFSET = Duration.ofMinutes(15);
     private static final int ORDER_CLOSE_SCAN_LIMIT = 200;
 
     @Resource
@@ -41,9 +42,10 @@ public class PayCompensationService {
 
     public void closeTimeoutOrdersWithReconciliation() {
         Instant now = Instant.now();
-        Date deadline = Date.from(now.minus(ORDER_CLOSE_TIMEOUT));
-        List<PayOrder> candidates = payOrderService.listTimeoutNotPayOrders(deadline, ORDER_CLOSE_SCAN_LIMIT);
-        log.info("close timeout order scan, deadline={}, candidates={}", deadline, candidates.size());
+        Date start = Date.from(now.minus(ORDER_CLOSE_WINDOW_START_OFFSET));
+        Date end = Date.from(now.minus(ORDER_CLOSE_WINDOW_END_OFFSET));
+        List<PayOrder> candidates = payOrderService.listTimeoutNotPayOrders(start, end, ORDER_CLOSE_SCAN_LIMIT);
+        log.info("close timeout order scan, start={}, end={}, candidates={}", start, end, candidates.size());
         int closed = 0;
         int skippedByEvidence = 0;
         for (PayOrder order : candidates) {
