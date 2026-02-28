@@ -26,6 +26,8 @@ import java.util.List;
 public class PayCompensationService {
     private static final Duration WINDOW_START_OFFSET = Duration.ofMinutes(18).plusSeconds(30);
     private static final Duration WINDOW_END_OFFSET = Duration.ofMinutes(15).minusSeconds(15);
+    private static final Duration ORDER_CLOSE_TIMEOUT = Duration.ofMinutes(15);
+    private static final int ORDER_CLOSE_SCAN_LIMIT = 200;
 
     @Resource
     private PayChannelService payChannelService;
@@ -35,6 +37,33 @@ public class PayCompensationService {
     private PayUnipayService payUnipayService;
     @Resource
     private PayOrderService payOrderService;
+
+
+    public void closeTimeoutOrdersWithReconciliation() {
+        Instant now = Instant.now();
+        Date deadline = Date.from(now.minus(ORDER_CLOSE_TIMEOUT));
+        List<PayOrder> candidates = payOrderService.listTimeoutNotPayOrders(deadline, ORDER_CLOSE_SCAN_LIMIT);
+        log.info("close timeout order scan, deadline={}, candidates={}", deadline, candidates.size());
+        int closed = 0;
+        int skippedByEvidence = 0;
+        for (PayOrder order : candidates) {
+            boolean hasSuccessEvidence = payChannelService.existsAsyncSuccessEvidenceByOrderId(order.getId());
+            if (hasSuccessEvidence) {
+                skippedByEvidence++;
+                log.info("close timeout order skipped by success evidence, orderId={}", order.getId());
+                continue;
+            }
+            int updated = payOrderService.updateStatusIfCurrent(
+                    order.getId(),
+                    OrderStatusEnum.NotPay.getId(),
+                    OrderStatusEnum.Closed.getId());
+            if (updated > 0) {
+                closed++;
+                log.info("close timeout order success, orderId={}", order.getId());
+            }
+        }
+        log.info("close timeout order done, closed={}, skippedByEvidence={}", closed, skippedByEvidence);
+    }
 
     public void compensateChannelToEngine() {
         TimeWindow window = buildWindow();

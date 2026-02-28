@@ -18,4 +18,6 @@ public interface PayChannelService {
                                                               java.util.Date start,
                                                               java.util.Date end);
 
+    boolean existsAsyncSuccessEvidenceByOrderId(int orderId);
+
 }

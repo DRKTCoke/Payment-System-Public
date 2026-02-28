@@ -25,6 +25,15 @@ public interface PayOrderMapper {
     @Update("update yike_pay_order set Status = #{status}, UpdateTime=now() where id = #{id} and Status = 0")
     int updateStatusIfNotPay(PayOrder order);
 
+    @Select("select * from yike_pay_order where Status = 0 and AddTime <= #{deadline} order by id asc limit #{limit}")
+    java.util.List<PayOrder> listTimeoutNotPayOrders(@Param("deadline") java.util.Date deadline,
+                                                     @Param("limit") int limit);
+
+    @Update("update yike_pay_order set Status = #{targetStatus}, UpdateTime=now() where id = #{id} and Status = #{expectedStatus}")
+    int updateStatusIfCurrent(@Param("id") int id,
+                              @Param("expectedStatus") int expectedStatus,
+                              @Param("targetStatus") int targetStatus);
+
 
     @Select("select * from yike_pay_order where BizId=#{bizId} and BizOrderId=#{bizOrderId} order by id desc limit 1")
     PayOrder loadByBizIdAndBizOrderId(@Param("bizId") int bizId, @Param("bizOrderId")int bizOrderId);

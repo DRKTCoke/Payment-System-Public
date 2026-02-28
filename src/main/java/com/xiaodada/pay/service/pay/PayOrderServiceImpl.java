@@ -48,6 +48,16 @@ public class PayOrderServiceImpl implements PayOrderService {
     }
 
     @Override
+    public java.util.List<PayOrder> listTimeoutNotPayOrders(java.util.Date deadline, int limit) {
+        return payOrderMapper.listTimeoutNotPayOrders(deadline, limit);
+    }
+
+    @Override
+    public int updateStatusIfCurrent(int id, int expectedStatus, int targetStatus) {
+        return payOrderMapper.updateStatusIfCurrent(id, expectedStatus, targetStatus);
+    }
+
+    @Override
     public PayOrder loadByBizIdAndBizOrderId(BizEnum bizEnum, int bizOrderId) {
         return payOrderMapper.loadByBizIdAndBizOrderId(bizEnum.getId(), bizOrderId);
     }

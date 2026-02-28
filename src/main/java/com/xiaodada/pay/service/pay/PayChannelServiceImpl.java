@@ -47,5 +47,12 @@ public class PayChannelServiceImpl implements PayChannelService {
         return payChannelMapper.listBySourceAndUpdateTime(paySourceEnum.getId(), start, end);
     }
 
+    @Override
+    public boolean existsAsyncSuccessEvidenceByOrderId(int orderId) {
+        return payChannelMapper.existsAsyncSuccessEvidenceByOrderId(
+                orderId,
+                PaySourceEnum.Out.getId(),
+                PaySourceEnum.AsynIn.getId());
+    }
 
 }
