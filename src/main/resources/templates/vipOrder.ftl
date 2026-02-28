@@ -104,7 +104,11 @@
         <div class="nav">
             <a href="/">首页</a>
             <a href="/vip/order/list">订单查询</a>
-            <a href="/u/login">登录</a>
+            <#if isLogin?? && isLogin>
+                <a href="/u/logout">退出</a>
+            <#else>
+                <a href="/u/login">去登录</a>
+            </#if>
         </div>
     </div>
 </div>
