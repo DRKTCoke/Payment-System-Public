@@ -41,6 +41,7 @@
                 <th>业务状态</th>
                 <th>创建时间</th>
                 <th>操作</th>
+                <th>详情</th>
             </tr>
             </thead>
             <tbody>
@@ -65,17 +66,19 @@
                             <#elseif !row["canContinuePay"] && row["bizStatus"] != '已关闭'>
                                 -
                             </#if>
-                            <a class="btn" href="/vip/order/detail/${row["vipOrder"].id}" style="display:inline-block;text-decoration:none;color:#111;">详情</a>
 
                             <#if row["paymentHint"]?? && row["paymentHint"]?length gt 0>
                                 <span class="hint">${row["paymentHint"]}</span>
                             </#if>
                         </td>
+                        <td>
+                            <a class="btn" href="/vip/order/detail/${row["vipOrder"].id}" style="display:inline-block;text-decoration:none;color:#111;">详情</a>
+                        </td>
                     </tr>
                 </#list>
             <#else>
                 <tr>
-                    <td colspan="5" class="empty">暂无订单，先去购买一个 VIP 订单试试。</td>
+                    <td colspan="6" class="empty">暂无订单，先去购买一个 VIP 订单试试。</td>
                 </tr>
             </#if>
             </tbody>

@@ -111,10 +111,14 @@
         </div>
 
         <div class="nav">
-            <a href="/">首页</a>
+            <a href="/vip/order/list">我的订单</a>
             <a href="/class/order/pay">购买课程</a>
             <a href="/vip/order/toPay">会员卡</a>
-            <a href="/u/login">登录</a>
+            <#if isLogin?? && isLogin>
+                <a href="/u/logout">退出</a>
+            <#else>
+                <a href="/u/login">去登录</a>
+            </#if>
         </div>
     </div>
 </div>
@@ -152,7 +156,11 @@
             <h3>登录 / 退出</h3>
 <#--            <p>本地调试经常会丢 session，先把登录入口放显眼点。</p>-->
             <div class="btnRow">
-                <a class="btn primary" href="/u/login">去登录</a>
+                <#if isLogin?? && isLogin>
+                    <a class="btn primary" href="/u/logout">退出</a>
+                <#else>
+                    <a class="btn primary" href="/u/login">去登录</a>
+                </#if>
 <#--                <a class="btn ghost" href="/u/logout">退出（如果有）</a>-->
             </div>
         </div>

@@ -16,8 +16,12 @@
 
 package com.xiaodada.pay.controller;
 
+import com.xiaodada.pay.controller.utils.UserUtils;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
 
 
 @Controller
@@ -33,7 +37,9 @@ public class HomeController {
 
 
     @GetMapping("")
-    public String showHome() {
+    public String showHome(Model model, HttpServletRequest request) throws Exception {
+        int userId = UserUtils.dealuser(BaseController.DOMAIN, request);
+        model.addAttribute("isLogin", userId != 0);
         return "index";
     }
 

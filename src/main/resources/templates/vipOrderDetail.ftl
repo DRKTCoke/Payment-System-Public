@@ -110,9 +110,26 @@
 
         <div class="actions">
             <a class="btn" href="/vip/order/list">返回订单列表</a>
-            <a class="btn" href="/vip/order/toPay">再买一单</a>
+            <#if canContinuePay?? && canContinuePay>
+                <button class="btn" type="button" onclick="retryPay(${vipOrder.id})">继续支付</button>
+            <#else>
+                <a class="btn" href="/vip/order/toPay">再买一单</a>
+            </#if>
+            <a class="btn" href="/">返回首页</a>
         </div>
     </div>
 </div>
+<script src="https://apps.bdimg.com/libs/jquery/2.1.4/jquery.min.js"></script>
+<script>
+    function retryPay(bizOrderId) {
+        $.post('/vip/order/ajax/retryPay', {bizOrderId: bizOrderId}, function (resp) {
+            if (resp && resp.success) {
+                window.location.href = resp.data;
+                return;
+            }
+            alert(resp && resp.msg ? resp.msg : '继续支付失败');
+        });
+    }
+</script>
 </body>
 </html>
