@@ -26,6 +26,9 @@ import java.util.List;
 public class PayCompensationService {
     private static final Duration WINDOW_START_OFFSET = Duration.ofMinutes(18).plusSeconds(30);
     private static final Duration WINDOW_END_OFFSET = Duration.ofMinutes(15).minusSeconds(15);
+    private static final Duration ORDER_CLOSE_WINDOW_START_OFFSET = Duration.ofMinutes(18);
+    private static final Duration ORDER_CLOSE_WINDOW_END_OFFSET = Duration.ofMinutes(15);
+    private static final int ORDER_CLOSE_SCAN_LIMIT = 200;
 
     @Resource
     private PayChannelService payChannelService;
