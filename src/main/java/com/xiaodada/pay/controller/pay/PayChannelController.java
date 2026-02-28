@@ -40,6 +40,9 @@ public class PayChannelController extends BaseController {
         PayChannelEnum channelEnum = PayChannelEnum.getById(channelDO.getPayChannel());
         PayMethodEnum methodEnum = PayMethodEnum.getById(channelDO.getPayMethod());
         PayStrategy strategy = payStrategyFactory.getStrategy(channelEnum, methodEnum);
+        if (strategy == null) {
+            return ResponseDO.fail("不支持的支付渠道或支付方式");
+        }
 
         String data = strategy.pay(channelDO); // 这里原来返回 url，你想保留也行
         return ResponseDO.success(data);
@@ -62,13 +65,34 @@ public class PayChannelController extends BaseController {
         PayChannelEnum channelEnum = PayChannelEnum.getById(channelDO.getPayChannel());
         PayMethodEnum methodEnum = PayMethodEnum.getById(channelDO.getPayMethod());
         PayStrategy strategy = payStrategyFactory.getStrategy(channelEnum, methodEnum);
+        if (strategy == null) {
+            response.setCharacterEncoding("UTF-8");
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().write("不支持的支付渠道或支付方式");
+            response.getWriter().flush();
+            return;
+        }
 
-        // 关键：对“支付宝 page pay”来说，strategy.pay 必须返回 formHtml（pageExecute 的 body）
-        String formHtml = strategy.pay(channelDO);
+        String payload = strategy.pay(channelDO);
+        if (payload == null) {
+            response.setCharacterEncoding("UTF-8");
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().write("支付发起失败");
+            response.getWriter().flush();
+            return;
+        }
+
+        // 兼容两类策略输出：
+        // 1) 支付宝 pagePay 返回 form/html 片段；
+        // 2) 微信等策略可能返回 URL。
+        if (payload.startsWith("http://") || payload.startsWith("https://") || payload.startsWith("/")) {
+            response.sendRedirect(payload);
+            return;
+        }
 
         response.setCharacterEncoding("UTF-8");
         response.setContentType("text/html;charset=UTF-8");
-        response.getWriter().write(formHtml);
+        response.getWriter().write(payload);
         response.getWriter().flush();
     }
 

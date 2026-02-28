@@ -4,6 +4,7 @@ package com.xiaodada.pay.service.pay;
 import com.xiaodada.pay.intf.DO.PayChannelDO;
 import com.xiaodada.pay.intf.entity.PayChannelAudit;
 import com.xiaodada.pay.intf.enums.PayChannelEnum;
+import com.xiaodada.pay.intf.enums.PayMethodEnum;
 import com.xiaodada.pay.intf.enums.PaySourceEnum;
 import com.xiaodada.pay.intf.pay.PayChannelService;
 import com.xiaodada.pay.intf.pay.PayStrategy;
@@ -22,6 +23,11 @@ public class WeixinH5Strategy implements PayStrategy {
     @Resource
     private PayChannelService payChannelService;
 
+    @Override
+    public boolean supports(PayChannelEnum channelEnum, PayMethodEnum methodEnum) {
+        return PayChannelEnum.WeiXin == channelEnum
+                && (PayMethodEnum.ScanCodePay == methodEnum || PayMethodEnum.PagePay == methodEnum);
+    }
 
     @Override
     public String pay(PayChannelDO channelDO) {
