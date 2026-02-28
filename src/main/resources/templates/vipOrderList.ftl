@@ -65,6 +65,7 @@
                             <#elseif !row["canContinuePay"] && row["bizStatus"] != '已关闭'>
                                 -
                             </#if>
+                            <a class="btn" href="/vip/order/detail/${row["vipOrder"].id}" style="display:inline-block;text-decoration:none;color:#111;">详情</a>
 
                             <#if row["paymentHint"]?? && row["paymentHint"]?length gt 0>
                                 <span class="hint">${row["paymentHint"]}</span>

@@ -48,6 +48,9 @@ public class PayOrderController extends BaseController{
     @Resource
     private PayOrderService payOrderService;
 
+    @Resource
+    private VipOrderService vipOrderService;
+
 
     @RequestMapping("/create")
     @ResponseBody
@@ -108,9 +111,21 @@ public class PayOrderController extends BaseController{
         if (orderId <= 0) return "redirect:/";
 
         PayOrder payOrder = payOrderService.loadById(orderId);
+        if (payOrder == null) return "redirect:/";
+
         model.addAttribute("order", payOrder);
         model.addAttribute("statusId", payOrder.getStatus());
         model.addAttribute("status", OrderStatusEnum.getById(payOrder.getStatus()).getName());
+
+        boolean canJumpToBizDetail = payOrder.getStatus() == OrderStatusEnum.PaySuccess.getId()
+                && payOrder.getBizId() == BizEnum.VIP.getId();
+        model.addAttribute("canJumpToBizDetail", canJumpToBizDetail);
+        if (canJumpToBizDetail) {
+            VipOrder vipOrder = vipOrderService.loadById(payOrder.getBizOrderId());
+            if (vipOrder != null) {
+                model.addAttribute("bizDetailUrl", "/vip/order/detail/" + vipOrder.getId());
+            }
+        }
 
 
         // 你先随便返回一个页面，别再 404

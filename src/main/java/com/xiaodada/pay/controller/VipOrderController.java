@@ -110,6 +110,26 @@ public class VipOrderController extends BaseController{
         return "vipOrderList";
     }
 
+    @GetMapping("/detail/{bizOrderId}")
+    public String detail(@org.springframework.web.bind.annotation.PathVariable int bizOrderId,
+                         Model model,
+                         HttpServletRequest request) throws Exception {
+        int userId = UserUtils.dealuser(DOMAIN, request);
+        if (userId == 0) {
+            return "redirect:" + "/u/login?callback=/vip/order/detail/" + bizOrderId;
+        }
+
+        VipOrder vipOrder = vipOrderService.loadById(bizOrderId);
+        if (vipOrder == null || vipOrder.getUserId() != userId) {
+            return "redirect:/vip/order/list";
+        }
+
+        OrderStatusEnum bizStatus = OrderStatusEnum.getById(vipOrder.getStatus());
+        model.addAttribute("vipOrder", vipOrder);
+        model.addAttribute("bizStatus", bizStatus == null ? "未知" : bizStatus.getName());
+        return "vipOrderDetail";
+    }
+
 
     @RequestMapping("/ajax/toPay")
     @ResponseBody
