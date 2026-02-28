@@ -8,8 +8,17 @@ import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.BeanFactoryAware;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Service
 public class PayStrategyFactory implements BeanFactoryAware {
+
+    private static final Map<String, String> STRATEGY_BEAN_MAP = new HashMap<>();
+    static {
+        STRATEGY_BEAN_MAP.put(PayChannelEnum.Alipay.name() + ":" + PayMethodEnum.PagePay.name(), "alipayPagePayStrategy");
+        STRATEGY_BEAN_MAP.put(PayChannelEnum.WeiXin.name() + ":" + PayMethodEnum.ScanCodePay.name(), "weixinH5Strategy");
+    }
 
     private BeanFactory beanFactory;
 
@@ -20,15 +29,15 @@ public class PayStrategyFactory implements BeanFactoryAware {
 
 
     public PayStrategy getStrategy(PayChannelEnum channelEnum, PayMethodEnum methodEnum){
-        if(channelEnum == PayChannelEnum.Alipay && methodEnum == PayMethodEnum.PagePay){
-            return (AlipayPagePayStrategy) beanFactory.getBean("alipayPagePayStrategy");
+        if (channelEnum == null || methodEnum == null) {
+            return null;
         }
-
-        if(channelEnum == PayChannelEnum.WeiXin && methodEnum == PayMethodEnum.ScanCodePay){
-            return (WeixinH5Strategy) beanFactory.getBean("WeixinH5Strategy");
+        String key = channelEnum.name() + ":" + methodEnum.name();
+        String beanName = STRATEGY_BEAN_MAP.get(key);
+        if (beanName == null) {
+            return null;
         }
-
-        return  null;
+        return (PayStrategy) beanFactory.getBean(beanName);
     }
 
 }
