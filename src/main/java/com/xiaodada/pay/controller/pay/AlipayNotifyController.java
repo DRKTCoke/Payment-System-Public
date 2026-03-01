@@ -7,6 +7,7 @@ import com.xiaodada.pay.controller.utils.IPUtil;
 import com.xiaodada.pay.intf.utils.RedisUtils;
 import com.xiaodada.pay.intf.DO.PayCallbackDO;
 import com.xiaodada.pay.intf.entity.PayChannelAudit;
+import com.xiaodada.pay.intf.enums.OrderStatusEnum;
 import com.xiaodada.pay.intf.enums.PaySourceEnum;
 import com.xiaodada.pay.intf.constants.RedisConstant;
 import com.xiaodada.pay.intf.pay.PayChannelService;
@@ -199,6 +200,20 @@ public class AlipayNotifyController extends BaseController {
             // 建议：FAIL，让支付宝再通知一次（前提是数据库不是长期故障）
             log.error("insert AsynIn failed, tradeNo={}", tradeNo, e);
             return FAIL;
+        }
+
+        if (auditOut.getEngineId() > 0) {
+            try {
+                com.xiaodada.pay.intf.entity.PayEngine engine = payEngineService.loadById(auditOut.getEngineId());
+                if (engine != null
+                        && engine.getStatus() == OrderStatusEnum.PaySuccess.getId()) {
+                    // 兜底切入点：后续可在这里补齐“重复成功自动退款”流程。
+                    log.warn("duplicate-success candidate detected, tradeNo={}, orderId={}, engineId={}",
+                            tradeNo, auditOut.getOrderId(), auditOut.getEngineId());
+                }
+            } catch (Exception e) {
+                log.error("check duplicate-success candidate failed, tradeNo={}, engineId={}", tradeNo, auditOut.getEngineId(), e);
+            }
         }
 
         // 8) 回调引擎域

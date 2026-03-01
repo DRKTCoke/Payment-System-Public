@@ -97,4 +97,9 @@ public class PayUnipayServiceImpl implements PayUnipayService {
         return payUnipayMapper.loadLatestNotPay(userId, orderId, payChannel, payMethod);
     }
 
+    @Override
+    public PayUnipay loadLatestByStatus(int userId, int orderId, int payChannel, int payMethod, int status) {
+        return payUnipayMapper.loadLatestByStatus(userId, orderId, payChannel, payMethod, status);
+    }
+
 }

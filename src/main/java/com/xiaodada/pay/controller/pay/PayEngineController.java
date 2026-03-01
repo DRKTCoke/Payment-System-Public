@@ -65,6 +65,15 @@ public class PayEngineController extends BaseController{
 
         String userIP = IPUtil.getRequestIP(request);
 
+        PayEngine latestPaidEngine = payEngineService.loadLatestMainByOrderUnipayTypeAndStatus(
+                unipayDO.getOrderId(), unipayDO.getUnipayId(), EngineTypeEnum.TotalCommand.getId(),
+                OrderStatusEnum.PaySuccess.getId());
+        if (latestPaidEngine != null) {
+            log.warn("paid engine idempotent hit, orderId={}, unipayId={}, engineId={}",
+                    unipayDO.getOrderId(), unipayDO.getUnipayId(), latestPaidEngine.getId());
+            return ResponseDO.fail("订单已支付，请勿重复发起支付");
+        }
+
         PayEngine totalPayEngine = payEngineService.loadLatestMainByUnipayAndTypeAndStatus(
                 unipayDO.getUnipayId(), EngineTypeEnum.TotalCommand.getId(), OrderStatusEnum.NotPay.getId());
         if (totalPayEngine != null && totalPayEngine.getAddTime() != null) {

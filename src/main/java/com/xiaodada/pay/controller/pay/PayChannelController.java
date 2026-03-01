@@ -3,9 +3,10 @@ package com.xiaodada.pay.controller.pay;
 import com.xiaodada.pay.controller.BaseController;
 import com.xiaodada.pay.intf.DO.PayChannelDO;
 import com.xiaodada.pay.intf.DO.ResponseDO;
+import com.xiaodada.pay.intf.entity.PayChannelAudit;
 import com.xiaodada.pay.intf.enums.PayChannelEnum;
 import com.xiaodada.pay.intf.enums.PayMethodEnum;
-import com.xiaodada.pay.intf.pay.PayOrderService;
+import com.xiaodada.pay.intf.pay.PayChannelService;
 import com.xiaodada.pay.intf.pay.PayStrategy;
 import com.xiaodada.pay.service.pay.PayStrategyFactory;
 import lombok.extern.slf4j.Slf4j;
@@ -23,10 +24,10 @@ import java.io.IOException;
 public class PayChannelController extends BaseController {
 
     @Resource
-    private PayOrderService payOrderService;
+    private PayStrategyFactory payStrategyFactory;
 
     @Resource
-    private PayStrategyFactory payStrategyFactory;
+    private PayChannelService payChannelService;
 
     /**
      * 旧接口：AJAX 调用，返回 JSON（保留，别动）
@@ -37,6 +38,11 @@ public class PayChannelController extends BaseController {
     public ResponseDO toPay(PayChannelDO channelDO, HttpServletRequest request) {
         log.info("to pay channel (ajax), channelDO={}", channelDO);
 
+        ResponseDO idempotentResult = checkAsyncInIdempotent(channelDO);
+        if (!idempotentResult.isSuccess()) {
+            return idempotentResult;
+        }
+
         PayChannelEnum channelEnum = PayChannelEnum.getById(channelDO.getPayChannel());
         PayMethodEnum methodEnum = PayMethodEnum.getById(channelDO.getPayMethod());
         PayStrategy strategy = payStrategyFactory.getStrategy(channelEnum, methodEnum);
@@ -44,7 +50,7 @@ public class PayChannelController extends BaseController {
             return ResponseDO.fail("不支持的支付渠道或支付方式");
         }
 
-        String data = strategy.pay(channelDO); // 这里原来返回 url，你想保留也行
+        String data = strategy.pay(channelDO);
         return ResponseDO.success(data);
     }
 
@@ -61,6 +67,15 @@ public class PayChannelController extends BaseController {
                           HttpServletResponse response) throws Exception {
 
         log.info("to pay channel (page/html), channelDO={}", channelDO);
+
+        ResponseDO idempotentResult = checkAsyncInIdempotent(channelDO);
+        if (!idempotentResult.isSuccess()) {
+            response.setCharacterEncoding("UTF-8");
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().write(idempotentResult.getMsg());
+            response.getWriter().flush();
+            return;
+        }
 
         PayChannelEnum channelEnum = PayChannelEnum.getById(channelDO.getPayChannel());
         PayMethodEnum methodEnum = PayMethodEnum.getById(channelDO.getPayMethod());
@@ -82,9 +97,6 @@ public class PayChannelController extends BaseController {
             return;
         }
 
-        // 兼容两类策略输出：
-        // 1) 支付宝 pagePay 返回 form/html 片段；
-        // 2) 微信等策略可能返回 URL。
         if (payload.startsWith("http://") || payload.startsWith("https://") || payload.startsWith("/")) {
             response.sendRedirect(payload);
             return;
@@ -94,6 +106,18 @@ public class PayChannelController extends BaseController {
         response.setContentType("text/html;charset=UTF-8");
         response.getWriter().write(payload);
         response.getWriter().flush();
+    }
+
+    private ResponseDO checkAsyncInIdempotent(PayChannelDO channelDO) {
+        PayChannelAudit asyncIn = payChannelService.loadAsyncInByEngineOrderChannelMethod(
+                channelDO.getUnipayId(), channelDO.getOrderId(), channelDO.getPayChannel(), channelDO.getPayMethod());
+        if (asyncIn != null) {
+            log.warn("channel idempotent hit, engineId={}, orderId={}, payChannel={}, payMethod={}, asyncInId={}",
+                    channelDO.getUnipayId(), channelDO.getOrderId(), channelDO.getPayChannel(),
+                    channelDO.getPayMethod(), asyncIn.getId());
+            return ResponseDO.fail("订单已支付，请勿重复发起支付");
+        }
+        return ResponseDO.success(null);
     }
 
     @GetMapping(value = "/mock/weixin", produces = "text/html;charset=UTF-8")

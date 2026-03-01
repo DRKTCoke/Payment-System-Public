@@ -41,6 +41,12 @@ public class PayChannelServiceImpl implements PayChannelService {
     }
 
     @Override
+    public PayChannelAudit loadAsyncInByEngineOrderChannelMethod(int engineId, int orderId, int payChannel, int payMethod) {
+        return payChannelMapper.loadAsyncInByEngineOrderChannelMethod(
+                engineId, orderId, payChannel, payMethod, PaySourceEnum.AsynIn.getId());
+    }
+
+    @Override
     public java.util.List<PayChannelAudit> listBySourceAndUpdateTime(PaySourceEnum paySourceEnum,
                                                                      java.util.Date start,
                                                                      java.util.Date end) {
