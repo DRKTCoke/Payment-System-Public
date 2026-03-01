@@ -152,7 +152,17 @@ public class PayUnipayController extends BaseController{
         unipay.setPayMethod(unipayDO.getPayMethod());
         unipay.setUserId(unipayDO.getUserId());
 
-        //3 复用：同一订单+同渠道+同方式，优先复用已有未支付 unipay，避免重复插入
+        //3 幂等：同一订单+同渠道+同方式，若历史上已支付成功，直接拒绝再次发起，避免重复支付。
+        PayUnipay latestPaid = payUnipayService.loadLatestByStatus(unipayDO.getUserId(),
+                unipayDO.getOrderId(), unipayDO.getPayChannel(), unipayDO.getPayMethod(),
+                OrderStatusEnum.PaySuccess.getId());
+        if (latestPaid != null) {
+            log.warn("paid unipay idempotent hit, orderId={}, userId={}, paidUnipayId={}",
+                    unipayDO.getOrderId(), unipayDO.getUserId(), latestPaid.getId());
+            return ResponseDO.fail("订单已支付，请勿重复发起支付");
+        }
+
+        //4 复用：同一订单+同渠道+同方式，优先复用已有未支付 unipay，避免重复插入
         PayUnipay latestNotPay;
         if (degradeToDbLockPath) {
             PayUnipay lockedResult = payUnipayService.createOrReuseWithOrderLock(unipay, UNIPAY_REUSE_WINDOW_MILLIS);
@@ -173,12 +183,12 @@ public class PayUnipayController extends BaseController{
             }
         }
 
-        //4 入库
+        //5 入库
         payUnipayService.insert(unipay);
 
         unipayDO.setUnipayId(unipay.getId());
 
-        // 5 调用指令域，返回url给前端页面跳转
+        // 6 调用指令域，返回url给前端页面跳转
         return callEngine(unipayDO);
 
     }

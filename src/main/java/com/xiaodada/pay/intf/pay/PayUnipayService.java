@@ -20,6 +20,8 @@ public interface PayUnipayService {
 
     PayUnipay loadLatestNotPay(int userId, int orderId, int payChannel, int payMethod);
 
+    PayUnipay loadLatestByStatus(int userId, int orderId, int payChannel, int payMethod, int status);
+
     PayUnipay createOrReuseWithOrderLock(PayUnipay payUnipay, long reuseWindowMillis);
 
 }

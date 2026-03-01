@@ -21,6 +21,8 @@ public interface PayEngineService {
 
     PayEngine loadLatestMainByUnipayAndTypeAndStatus(int unipayId, int engineType, int status);
 
+    PayEngine loadLatestMainByOrderUnipayTypeAndStatus(int orderId, int unipayId, int engineType, int status);
+
     /*****
      *  通过主engindId，更新所有的子指令和主指令
      * @param engineId

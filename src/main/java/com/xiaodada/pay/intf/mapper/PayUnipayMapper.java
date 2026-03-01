@@ -32,5 +32,12 @@ public interface PayUnipayMapper {
                                @Param("payChannel") int payChannel,
                                @Param("payMethod") int payMethod);
 
+    @Select("select * from yike_pay_unipay where UserId=#{userId} and OrderId=#{orderId} and PayChannel=#{payChannel} and PayMethod=#{payMethod} and Status=#{status} order by id desc limit 1")
+    PayUnipay loadLatestByStatus(@Param("userId") int userId,
+                                 @Param("orderId") int orderId,
+                                 @Param("payChannel") int payChannel,
+                                 @Param("payMethod") int payMethod,
+                                 @Param("status") int status);
+
 
 }
