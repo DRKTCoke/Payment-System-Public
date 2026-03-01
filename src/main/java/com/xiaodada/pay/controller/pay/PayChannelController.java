@@ -97,6 +97,9 @@ public class PayChannelController extends BaseController {
             return;
         }
 
+        // 兼容两类策略输出：
+        // 1) 支付宝 pagePay 返回 form/html 片段；
+        // 2) 微信等策略可能返回 URL。
         if (payload.startsWith("http://") || payload.startsWith("https://") || payload.startsWith("/")) {
             response.sendRedirect(payload);
             return;
