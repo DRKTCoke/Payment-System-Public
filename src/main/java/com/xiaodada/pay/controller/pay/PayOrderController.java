@@ -150,7 +150,10 @@ public class PayOrderController extends BaseController{
         }
 
         int userId = UserUtils.dealuser(DOMAIN, request);
-        if (userId > 0 && order.getUserId() > 0 && userId != order.getUserId()) {
+        if (userId == 0) {
+            return ResponseDO.fail("请先登录");
+        }
+        if (order.getUserId() > 0 && userId != order.getUserId()) {
             return ResponseDO.fail("无权查询该订单");
         }
 

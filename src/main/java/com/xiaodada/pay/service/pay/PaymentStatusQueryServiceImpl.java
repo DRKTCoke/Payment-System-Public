@@ -37,18 +37,27 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
 
         PayOrder order = payOrderMapper.loadById(orderId);
         if (order == null) {
+            resultDO.setQueryConclusion(PaymentStatusQueryResultDO.QueryConclusion.ERROR);
             resultDO.setMessage("order not found");
             return resultDO;
         }
         fillLocalStatus(resultDO, order.getStatus());
 
         if (order.getStatus() != OrderStatusEnum.NotPay.getId()) {
+            if (order.getStatus() == OrderStatusEnum.PaySuccess.getId()) {
+                resultDO.setQueryConclusion(PaymentStatusQueryResultDO.QueryConclusion.SUCCESS);
+            } else if (order.getStatus() == OrderStatusEnum.Closed.getId()) {
+                resultDO.setQueryConclusion(PaymentStatusQueryResultDO.QueryConclusion.CLOSED);
+            } else {
+                resultDO.setQueryConclusion(PaymentStatusQueryResultDO.QueryConclusion.UNKNOWN);
+            }
             resultDO.setMessage("order already terminal or paid, skip query");
             return resultDO;
         }
 
         PayChannelAudit outAudit = payChannelService.loadLatestOutByOrderId(orderId);
         if (outAudit == null) {
+            resultDO.setQueryConclusion(PaymentStatusQueryResultDO.QueryConclusion.UNKNOWN);
             resultDO.setMessage("no channel out audit for current order");
             return resultDO;
         }
@@ -56,6 +65,7 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
         ChannelTradeQueryResultDO channelResult = channelTradeQueryService.queryByOutAudit(outAudit);
         resultDO.setChannelResult(channelResult);
         if (channelResult == null || !channelResult.isQuerySuccess()) {
+            resultDO.setQueryConclusion(PaymentStatusQueryResultDO.QueryConclusion.ERROR);
             resultDO.setMessage(channelResult == null ? "channel query result is null" : channelResult.getMessage());
             return resultDO;
         }
@@ -66,10 +76,18 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
             PayOrder latest = payOrderMapper.loadById(orderId);
             fillLocalStatus(resultDO, latest == null ? order.getStatus() : latest.getStatus());
             resultDO.setReconciled(true);
+            resultDO.setQueryConclusion(PaymentStatusQueryResultDO.QueryConclusion.SUCCESS);
             resultDO.setMessage("channel says paid, callback triggered");
             return resultDO;
         }
 
+        if (channelResult.getTradeStatus() == ChannelTradeQueryResultDO.ChannelTradeStatus.CLOSED) {
+            resultDO.setQueryConclusion(PaymentStatusQueryResultDO.QueryConclusion.CLOSED);
+        } else if (channelResult.getTradeStatus() == ChannelTradeQueryResultDO.ChannelTradeStatus.WAITING) {
+            resultDO.setQueryConclusion(PaymentStatusQueryResultDO.QueryConclusion.NOT_PAID);
+        } else {
+            resultDO.setQueryConclusion(PaymentStatusQueryResultDO.QueryConclusion.UNKNOWN);
+        }
         resultDO.setMessage("channel status=" + channelResult.getTradeStatus());
         return resultDO;
     }
