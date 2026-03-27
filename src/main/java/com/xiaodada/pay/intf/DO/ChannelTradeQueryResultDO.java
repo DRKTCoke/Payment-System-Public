@@ -1,5 +1,6 @@
 package com.xiaodada.pay.intf.DO;
 
+import com.xiaodada.pay.intf.enums.ChannelTradeStatusEnum;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -8,17 +9,8 @@ import lombok.ToString;
 @Setter
 @ToString
 public class ChannelTradeQueryResultDO {
-
-    public enum ChannelTradeStatus {
-        SUCCESS,
-        WAITING,
-        CLOSED,
-        FAILED,
-        UNKNOWN
-    }
-
     private boolean querySuccess;
-    private ChannelTradeStatus tradeStatus;
+    private ChannelTradeStatusEnum tradeStatus;
     private String channelTradeNo;
     private String merchantTradeNo;
     private String rawStatus;
@@ -27,7 +19,7 @@ public class ChannelTradeQueryResultDO {
     public static ChannelTradeQueryResultDO fail(String message) {
         ChannelTradeQueryResultDO result = new ChannelTradeQueryResultDO();
         result.setQuerySuccess(false);
-        result.setTradeStatus(ChannelTradeStatus.UNKNOWN);
+        result.setTradeStatus(ChannelTradeStatusEnum.UNKNOWN);
         result.setMessage(message);
         return result;
     }

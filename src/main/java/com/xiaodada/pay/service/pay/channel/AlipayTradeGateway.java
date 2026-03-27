@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xiaodada.pay.config.AlipayProperties;
 import com.xiaodada.pay.intf.DO.ChannelTradeQueryResultDO;
 import com.xiaodada.pay.intf.entity.PayChannelAudit;
+import com.xiaodada.pay.intf.enums.ChannelTradeStatusEnum;
 import com.xiaodada.pay.intf.enums.PayChannelEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -64,7 +65,7 @@ public class AlipayTradeGateway implements ThirdPartyTradeGateway {
 
         if (response == null) {
             result.setQuerySuccess(false);
-            result.setTradeStatus(ChannelTradeQueryResultDO.ChannelTradeStatus.UNKNOWN);
+            result.setTradeStatus(ChannelTradeStatusEnum.UNKNOWN);
             result.setMessage("alipay response is null");
             return result;
         }
@@ -75,19 +76,19 @@ public class AlipayTradeGateway implements ThirdPartyTradeGateway {
         result.setMessage(response.isSuccess() ? response.getMsg() : response.getSubMsg());
 
         if (!response.isSuccess()) {
-            result.setTradeStatus(ChannelTradeQueryResultDO.ChannelTradeStatus.UNKNOWN);
+            result.setTradeStatus(ChannelTradeStatusEnum.UNKNOWN);
             return result;
         }
 
         String tradeStatus = response.getTradeStatus();
         if ("TRADE_SUCCESS".equalsIgnoreCase(tradeStatus) || "TRADE_FINISHED".equalsIgnoreCase(tradeStatus)) {
-            result.setTradeStatus(ChannelTradeQueryResultDO.ChannelTradeStatus.SUCCESS);
+            result.setTradeStatus(ChannelTradeStatusEnum.SUCCESS);
         } else if ("WAIT_BUYER_PAY".equalsIgnoreCase(tradeStatus)) {
-            result.setTradeStatus(ChannelTradeQueryResultDO.ChannelTradeStatus.WAITING);
+            result.setTradeStatus(ChannelTradeStatusEnum.WAITING);
         } else if ("TRADE_CLOSED".equalsIgnoreCase(tradeStatus)) {
-            result.setTradeStatus(ChannelTradeQueryResultDO.ChannelTradeStatus.CLOSED);
+            result.setTradeStatus(ChannelTradeStatusEnum.CLOSED);
         } else {
-            result.setTradeStatus(ChannelTradeQueryResultDO.ChannelTradeStatus.UNKNOWN);
+            result.setTradeStatus(ChannelTradeStatusEnum.UNKNOWN);
         }
         return result;
     }

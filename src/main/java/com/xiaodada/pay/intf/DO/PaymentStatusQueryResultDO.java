@@ -1,5 +1,6 @@
 package com.xiaodada.pay.intf.DO;
 
+import com.xiaodada.pay.intf.enums.QueryConclusionEnum;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -8,19 +9,11 @@ import lombok.ToString;
 @Setter
 @ToString
 public class PaymentStatusQueryResultDO {
-    public enum QueryConclusion {
-        SUCCESS,
-        NOT_PAID,
-        CLOSED,
-        UNKNOWN,
-        ERROR
-    }
-
     private int orderId;
     private int localStatus;
     private String localStatusName;
     private boolean reconciled;
-    private QueryConclusion queryConclusion;
+    private QueryConclusionEnum queryConclusion;
     private ChannelTradeQueryResultDO channelResult;
     private String message;
 }

@@ -6,6 +6,7 @@ import com.xiaodada.pay.intf.DO.PaymentStatusQueryResultDO;
 import com.xiaodada.pay.intf.entity.PayOrder;
 import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
+import com.xiaodada.pay.intf.enums.QueryConclusionEnum;
 import com.xiaodada.pay.intf.mapper.PayOrderMapper;
 import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.pay.PayChannelService;
@@ -143,8 +144,8 @@ public class PayOrderServiceImpl implements PayOrderService {
                 continue;
             }
             if (queryResult == null
-                    || (queryResult.getQueryConclusion() != PaymentStatusQueryResultDO.QueryConclusion.NOT_PAID
-                    && queryResult.getQueryConclusion() != PaymentStatusQueryResultDO.QueryConclusion.CLOSED)) {
+                    || (queryResult.getQueryConclusion() != QueryConclusionEnum.NOT_PAID
+                    && queryResult.getQueryConclusion() != QueryConclusionEnum.CLOSED)) {
                 skippedByUncertain++;
                 log.warn("close timeout order skipped by uncertain query conclusion, orderId={}, conclusion={}, message={}",
                         order.getId(),
