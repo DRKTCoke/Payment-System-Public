@@ -29,6 +29,10 @@ public interface PayChannelMapper {
                                                       @Param("payMethod") int payMethod,
                                                       @Param("source") int source);
 
+    @Select("select * from yike_pay_channel_audit where OrderId=#{orderId} and Source=#{source} order by id desc limit 1")
+    PayChannelAudit loadLatestByOrderAndSource(@Param("orderId") int orderId,
+                                               @Param("source") int source);
+
     @Select("select * from yike_pay_channel_audit where EngineId=#{engineId} and OrderId=#{orderId} and PayChannel=#{payChannel} and PayMethod=#{payMethod} and Source=#{source} order by id desc limit 1")
     PayChannelAudit loadAsyncInByEngineOrderChannelMethod(@Param("engineId") int engineId,
                                                           @Param("orderId") int orderId,
