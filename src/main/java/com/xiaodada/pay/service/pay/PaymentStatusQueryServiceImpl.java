@@ -5,8 +5,10 @@ import com.xiaodada.pay.intf.DO.PayCallbackDO;
 import com.xiaodada.pay.intf.DO.PaymentStatusQueryResultDO;
 import com.xiaodada.pay.intf.entity.PayChannelAudit;
 import com.xiaodada.pay.intf.entity.PayOrder;
+import com.xiaodada.pay.intf.enums.ChannelTradeStatusEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
 import com.xiaodada.pay.intf.enums.PaySourceEnum;
+import com.xiaodada.pay.intf.enums.QueryConclusionEnum;
 import com.xiaodada.pay.intf.mapper.PayOrderMapper;
 import com.xiaodada.pay.intf.pay.ChannelTradeQueryService;
 import com.xiaodada.pay.intf.pay.PayChannelService;
@@ -37,18 +39,27 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
 
         PayOrder order = payOrderMapper.loadById(orderId);
         if (order == null) {
+            resultDO.setQueryConclusion(QueryConclusionEnum.ERROR);
             resultDO.setMessage("order not found");
             return resultDO;
         }
         fillLocalStatus(resultDO, order.getStatus());
 
         if (order.getStatus() != OrderStatusEnum.NotPay.getId()) {
+            if (order.getStatus() == OrderStatusEnum.PaySuccess.getId()) {
+                resultDO.setQueryConclusion(QueryConclusionEnum.SUCCESS);
+            } else if (order.getStatus() == OrderStatusEnum.Closed.getId()) {
+                resultDO.setQueryConclusion(QueryConclusionEnum.CLOSED);
+            } else {
+                resultDO.setQueryConclusion(QueryConclusionEnum.UNKNOWN);
+            }
             resultDO.setMessage("order already terminal or paid, skip query");
             return resultDO;
         }
 
         PayChannelAudit outAudit = payChannelService.loadLatestOutByOrderId(orderId);
         if (outAudit == null) {
+            resultDO.setQueryConclusion(QueryConclusionEnum.UNKNOWN);
             resultDO.setMessage("no channel out audit for current order");
             return resultDO;
         }
@@ -56,20 +67,29 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
         ChannelTradeQueryResultDO channelResult = channelTradeQueryService.queryByOutAudit(outAudit);
         resultDO.setChannelResult(channelResult);
         if (channelResult == null || !channelResult.isQuerySuccess()) {
+            resultDO.setQueryConclusion(QueryConclusionEnum.ERROR);
             resultDO.setMessage(channelResult == null ? "channel query result is null" : channelResult.getMessage());
             return resultDO;
         }
 
-        if (channelResult.getTradeStatus() == ChannelTradeQueryResultDO.ChannelTradeStatus.SUCCESS) {
+        if (channelResult.getTradeStatus() == ChannelTradeStatusEnum.SUCCESS) {
             ensureAsyncAudit(outAudit, channelResult, operator);
             triggerEngineCallback(outAudit);
             PayOrder latest = payOrderMapper.loadById(orderId);
             fillLocalStatus(resultDO, latest == null ? order.getStatus() : latest.getStatus());
             resultDO.setReconciled(true);
+            resultDO.setQueryConclusion(QueryConclusionEnum.SUCCESS);
             resultDO.setMessage("channel says paid, callback triggered");
             return resultDO;
         }
 
+        if (channelResult.getTradeStatus() == ChannelTradeStatusEnum.CLOSED) {
+            resultDO.setQueryConclusion(QueryConclusionEnum.CLOSED);
+        } else if (channelResult.getTradeStatus() == ChannelTradeStatusEnum.WAITING) {
+            resultDO.setQueryConclusion(QueryConclusionEnum.NOT_PAID);
+        } else {
+            resultDO.setQueryConclusion(QueryConclusionEnum.UNKNOWN);
+        }
         resultDO.setMessage("channel status=" + channelResult.getTradeStatus());
         return resultDO;
     }

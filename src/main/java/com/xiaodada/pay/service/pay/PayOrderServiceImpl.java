@@ -6,6 +6,7 @@ import com.xiaodada.pay.intf.DO.PaymentStatusQueryResultDO;
 import com.xiaodada.pay.intf.entity.PayOrder;
 import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
+import com.xiaodada.pay.intf.enums.QueryConclusionEnum;
 import com.xiaodada.pay.intf.mapper.PayOrderMapper;
 import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.pay.PayChannelService;
@@ -134,11 +135,22 @@ public class PayOrderServiceImpl implements PayOrderService {
         log.info("close timeout order scan, start={}, end={}, candidates={}", start, end, candidates.size());
         int closed = 0;
         int skippedByEvidence = 0;
+        int skippedByUncertain = 0;
         for (PayOrder order : candidates) {
             PaymentStatusQueryResultDO queryResult = paymentStatusQueryService
                     .queryAndReconcileByOrderId(order.getId(), "close-timeout-job");
             if (queryResult != null && queryResult.getLocalStatus() == OrderStatusEnum.PaySuccess.getId()) {
                 log.info("close timeout order skipped by channel query paid, orderId={}", order.getId());
+                continue;
+            }
+            if (queryResult == null
+                    || (queryResult.getQueryConclusion() != QueryConclusionEnum.NOT_PAID
+                    && queryResult.getQueryConclusion() != QueryConclusionEnum.CLOSED)) {
+                skippedByUncertain++;
+                log.warn("close timeout order skipped by uncertain query conclusion, orderId={}, conclusion={}, message={}",
+                        order.getId(),
+                        queryResult == null ? null : queryResult.getQueryConclusion(),
+                        queryResult == null ? "query result is null" : queryResult.getMessage());
                 continue;
             }
             boolean hasSuccessEvidence = payChannelService.existsAsyncSuccessEvidenceByOrderId(order.getId());
@@ -154,7 +166,8 @@ public class PayOrderServiceImpl implements PayOrderService {
                 log.info("close timeout order success, orderId={}", order.getId());
             }
         }
-        log.info("close timeout order done, closed={}, skippedByEvidence={}", closed, skippedByEvidence);
+        log.info("close timeout order done, closed={}, skippedByEvidence={}, skippedByUncertain={}",
+                closed, skippedByEvidence, skippedByUncertain);
     }
 
     private void notifyBizOrderStatus(PayOrder order, int status) {
