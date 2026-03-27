@@ -127,9 +127,12 @@ public class VipOrderController extends BaseController{
         }
 
         OrderStatusEnum bizStatus = OrderStatusEnum.getById(vipOrder.getStatus());
+        PayOrder payOrder = payOrderService.loadByBizIdAndBizOrderId(BizEnum.VIP, bizOrderId);
         model.addAttribute("vipOrder", vipOrder);
         model.addAttribute("bizStatus", bizStatus == null ? "未知" : bizStatus.getName());
         model.addAttribute("canContinuePay", bizStatus == OrderStatusEnum.NotPay);
+        model.addAttribute("payOrderId", payOrder == null ? 0 : payOrder.getId());
+        model.addAttribute("payOrderStatusId", payOrder == null ? -1 : payOrder.getStatus());
         model.addAttribute("isLogin", true);
         return "vipOrderDetail";
     }
