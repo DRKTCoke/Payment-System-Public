@@ -2,6 +2,7 @@ package com.xiaodada.pay.service.pay;
 
 
 import com.xiaodada.pay.intf.DO.PayCallbackDO;
+import com.xiaodada.pay.intf.DO.PaymentStatusQueryResultDO;
 import com.xiaodada.pay.intf.entity.PayOrder;
 import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
@@ -9,6 +10,7 @@ import com.xiaodada.pay.intf.mapper.PayOrderMapper;
 import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.pay.PayChannelService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
+import com.xiaodada.pay.intf.pay.PaymentStatusQueryService;
 import com.xiaodada.pay.task.BizCallbackAckHelper;
 import com.xiaodada.pay.task.PayBizCallbackRetryService;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +40,8 @@ public class PayOrderServiceImpl implements PayOrderService {
 
     @Resource
     private PayChannelService payChannelService;
+    @Resource
+    private PaymentStatusQueryService paymentStatusQueryService;
 
     @Override
     public PayOrder loadById(int id) {
@@ -131,6 +135,12 @@ public class PayOrderServiceImpl implements PayOrderService {
         int closed = 0;
         int skippedByEvidence = 0;
         for (PayOrder order : candidates) {
+            PaymentStatusQueryResultDO queryResult = paymentStatusQueryService
+                    .queryAndReconcileByOrderId(order.getId(), "close-timeout-job");
+            if (queryResult != null && queryResult.getLocalStatus() == OrderStatusEnum.PaySuccess.getId()) {
+                log.info("close timeout order skipped by channel query paid, orderId={}", order.getId());
+                continue;
+            }
             boolean hasSuccessEvidence = payChannelService.existsAsyncSuccessEvidenceByOrderId(order.getId());
             if (hasSuccessEvidence) {
                 skippedByEvidence++;

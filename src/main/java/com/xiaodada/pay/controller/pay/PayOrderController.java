@@ -18,6 +18,7 @@ package com.xiaodada.pay.controller.pay;
 
 import com.xiaodada.pay.controller.BaseController;
 import com.xiaodada.pay.controller.utils.UserUtils;
+import com.xiaodada.pay.intf.DO.PaymentStatusQueryResultDO;
 import com.xiaodada.pay.intf.DO.ResponseDO;
 import com.xiaodada.pay.intf.VipOrderService;
 import com.xiaodada.pay.intf.entity.PayOrder;
@@ -26,11 +27,13 @@ import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
 import com.xiaodada.pay.intf.enums.PlatformEnum;
 import com.xiaodada.pay.intf.pay.PayOrderService;
+import com.xiaodada.pay.intf.pay.PaymentStatusQueryService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -50,6 +53,8 @@ public class PayOrderController extends BaseController{
 
     @Resource
     private VipOrderService vipOrderService;
+    @Resource
+    private PaymentStatusQueryService paymentStatusQueryService;
 
 
     @RequestMapping("/create")
@@ -130,6 +135,28 @@ public class PayOrderController extends BaseController{
 
         // 你先随便返回一个页面，别再 404
         return "paySuccess";
+    }
+
+    @PostMapping("/query-status")
+    @ResponseBody
+    public ResponseDO queryStatus(int orderId, HttpServletRequest request) throws Exception {
+        if (orderId <= 0) {
+            return ResponseDO.fail("订单参数错误");
+        }
+
+        PayOrder order = payOrderService.loadById(orderId);
+        if (order == null) {
+            return ResponseDO.fail("订单不存在");
+        }
+
+        int userId = UserUtils.dealuser(DOMAIN, request);
+        if (userId > 0 && order.getUserId() > 0 && userId != order.getUserId()) {
+            return ResponseDO.fail("无权查询该订单");
+        }
+
+        PaymentStatusQueryResultDO resultDO = paymentStatusQueryService
+                .queryAndReconcileByOrderId(orderId, "user-manual");
+        return ResponseDO.success(resultDO);
     }
 
 
