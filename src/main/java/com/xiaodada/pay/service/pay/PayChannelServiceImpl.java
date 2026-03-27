@@ -41,6 +41,11 @@ public class PayChannelServiceImpl implements PayChannelService {
     }
 
     @Override
+    public PayChannelAudit loadLatestOutByOrderId(int orderId) {
+        return payChannelMapper.loadLatestByOrderAndSource(orderId, PaySourceEnum.Out.getId());
+    }
+
+    @Override
     public PayChannelAudit loadAsyncInByEngineOrderChannelMethod(int engineId, int orderId, int payChannel, int payMethod) {
         return payChannelMapper.loadAsyncInByEngineOrderChannelMethod(
                 engineId, orderId, payChannel, payMethod, PaySourceEnum.AsynIn.getId());
