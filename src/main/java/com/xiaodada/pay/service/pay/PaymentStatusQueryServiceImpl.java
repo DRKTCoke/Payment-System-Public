@@ -14,6 +14,8 @@ import com.xiaodada.pay.intf.pay.ChannelTradeQueryService;
 import com.xiaodada.pay.intf.pay.PayChannelService;
 import com.xiaodada.pay.intf.pay.PayEngineService;
 import com.xiaodada.pay.intf.pay.PaymentStatusQueryService;
+import com.xiaodada.pay.intf.constants.RedisConstant;
+import com.xiaodada.pay.intf.utils.RedisUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +24,7 @@ import javax.annotation.Resource;
 @Service
 @Slf4j
 public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService {
+    private static final int ASYNC_AUDIT_IDEMPOTENT_LOCK_SECONDS = 10;
 
     @Resource
     private PayOrderMapper payOrderMapper;
@@ -31,6 +34,10 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
     private ChannelTradeQueryService channelTradeQueryService;
     @Resource
     private PayEngineService payEngineService;
+    @Resource
+    private RedisUtils redisUtils;
+    @Resource
+    private RedisConstant redisConstant;
 
     @Override
     public PaymentStatusQueryResultDO queryAndReconcileByOrderId(int orderId, String operator) {
@@ -116,6 +123,25 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
         if (existed != null) {
             return;
         }
+        String lockKey = String.format("pay:reconcile:asynin:%s:%s", redisConstant.getEnvName(), outAudit.getTradeNo());
+        boolean lockOk = true;
+        try {
+            lockOk = redisUtils.setNxEx(lockKey, "1", ASYNC_AUDIT_IDEMPOTENT_LOCK_SECONDS);
+        } catch (Exception e) {
+            // Redis 异常时不阻断主流程：继续尝试写库，由数据库唯一约束做最终兜底
+            log.error("reconcile async-audit lock exception, tradeNo={}, lockKey={}",
+                    outAudit.getTradeNo(), lockKey, e);
+        }
+
+        if (!lockOk) {
+            PayChannelAudit again = payChannelService.loadByTradeNoAndSource(outAudit.getTradeNo(), PaySourceEnum.AsynIn);
+            if (again != null) {
+                return;
+            }
+            log.warn("reconcile async-audit lock hit but record not found yet, skip this round, tradeNo={}, lockKey={}",
+                    outAudit.getTradeNo(), lockKey);
+            return;
+        }
 
         PayChannelAudit inAudit = new PayChannelAudit();
         inAudit.setUserId(outAudit.getUserId());
@@ -131,7 +157,16 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
         inAudit.setMsg("reconcile:" + operator);
         inAudit.setUserIp("system");
         inAudit.setPartnerId(outAudit.getPartnerId());
-        payChannelService.insert(inAudit);
+        try {
+            payChannelService.insert(inAudit);
+        } catch (Exception e) {
+            PayChannelAudit duplicate = payChannelService.loadByTradeNoAndSource(outAudit.getTradeNo(), PaySourceEnum.AsynIn);
+            if (duplicate != null) {
+                log.info("reconcile async-audit duplicate insert ignored, tradeNo={}", outAudit.getTradeNo());
+                return;
+            }
+            throw e;
+        }
     }
 
     private void fillLocalStatus(PaymentStatusQueryResultDO resultDO, int localStatus) {
