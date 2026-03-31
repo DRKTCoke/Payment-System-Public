@@ -4,8 +4,8 @@ import com.xiaodada.pay.intf.DO.PaymentStatusQueryResultDO;
 import com.xiaodada.pay.intf.entity.PayOrder;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
 import com.xiaodada.pay.intf.enums.QueryConclusionEnum;
+import com.xiaodada.pay.intf.mapper.PayOrderMapper;
 import com.xiaodada.pay.intf.pay.PayChannelService;
-import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.pay.PaymentStatusQueryService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -28,17 +28,17 @@ public class PayOrderCloseReconcileService {
     private static final int ORDER_CLOSE_SCAN_LIMIT = 200;
 
     @Resource
-    private PayOrderService payOrderService;
-    @Resource
     private PaymentStatusQueryService paymentStatusQueryService;
     @Resource
     private PayChannelService payChannelService;
+    @Resource
+    private PayOrderMapper payOrderMapper;
 
     public void closeTimeoutOrdersWithReconciliation() {
         Instant now = Instant.now();
         Date start = Date.from(now.minus(ORDER_CLOSE_WINDOW_START_OFFSET));
         Date end = Date.from(now.minus(ORDER_CLOSE_WINDOW_END_OFFSET));
-        List<PayOrder> candidates = payOrderService.listTimeoutNotPayOrders(start, end, ORDER_CLOSE_SCAN_LIMIT);
+        List<PayOrder> candidates = payOrderMapper.listTimeoutNotPayOrders(start, end, ORDER_CLOSE_SCAN_LIMIT);
         log.info("close timeout order scan, start={}, end={}, candidates={}", start, end, candidates.size());
         int closed = 0;
         int skippedByEvidence = 0;
@@ -66,7 +66,7 @@ public class PayOrderCloseReconcileService {
                 log.info("close timeout order skipped by success evidence, orderId={}", order.getId());
                 continue;
             }
-            int updated = payOrderService.updateStatusIfCurrent(order.getId(), OrderStatusEnum.NotPay.getId(), OrderStatusEnum.Closed.getId());
+            int updated = payOrderMapper.updateStatusIfCurrent(order.getId(), OrderStatusEnum.NotPay.getId(), OrderStatusEnum.Closed.getId());
             if (updated > 0) {
                 closed++;
                 notifyBizOrderStatus(order, OrderStatusEnum.Closed.getId());

@@ -8,20 +8,14 @@ import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
 import com.xiaodada.pay.intf.enums.QueryConclusionEnum;
 import com.xiaodada.pay.intf.mapper.PayOrderMapper;
-import com.xiaodada.pay.intf.pay.PayOrderService;
-import com.xiaodada.pay.intf.pay.PayChannelService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
-import com.xiaodada.pay.intf.pay.PaymentStatusQueryService;
+import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.task.BizCallbackAckHelper;
 import com.xiaodada.pay.task.PayBizCallbackRetryService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Date;
-import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -29,20 +23,11 @@ import java.util.Map;
 @Slf4j
 public class PayOrderServiceImpl implements PayOrderService {
 
-    private static final Duration ORDER_CLOSE_WINDOW_START_OFFSET = Duration.ofMinutes(18);
-    private static final Duration ORDER_CLOSE_WINDOW_END_OFFSET = Duration.ofMinutes(15);
-    private static final int ORDER_CLOSE_SCAN_LIMIT = 200;
-
     @Resource
     private PayOrderMapper payOrderMapper;
 
     @Resource
     private PayBizCallbackRetryService payBizCallbackRetryService;
-
-    @Resource
-    private PayChannelService payChannelService;
-    @Resource
-    private PaymentStatusQueryService paymentStatusQueryService;
 
     @Override
     public PayOrder loadById(int id) {
@@ -128,46 +113,8 @@ public class PayOrderServiceImpl implements PayOrderService {
 
     @Override
     public void closeTimeoutOrdersWithReconciliation() {
-        Instant now = Instant.now();
-        Date start = Date.from(now.minus(ORDER_CLOSE_WINDOW_START_OFFSET));
-        Date end = Date.from(now.minus(ORDER_CLOSE_WINDOW_END_OFFSET));
-        List<PayOrder> candidates = listTimeoutNotPayOrders(start, end, ORDER_CLOSE_SCAN_LIMIT);
-        log.info("close timeout order scan, start={}, end={}, candidates={}", start, end, candidates.size());
-        int closed = 0;
-        int skippedByEvidence = 0;
-        int skippedByUncertain = 0;
-        for (PayOrder order : candidates) {
-            PaymentStatusQueryResultDO queryResult = paymentStatusQueryService
-                    .queryAndReconcileByOrderId(order.getId(), "close-timeout-job");
-            if (queryResult != null && queryResult.getLocalStatus() == OrderStatusEnum.PaySuccess.getId()) {
-                log.info("close timeout order skipped by channel query paid, orderId={}", order.getId());
-                continue;
-            }
-            if (queryResult == null
-                    || (queryResult.getQueryConclusion() != QueryConclusionEnum.NOT_PAID
-                    && queryResult.getQueryConclusion() != QueryConclusionEnum.CLOSED)) {
-                skippedByUncertain++;
-                log.warn("close timeout order skipped by uncertain query conclusion, orderId={}, conclusion={}, message={}",
-                        order.getId(),
-                        queryResult == null ? null : queryResult.getQueryConclusion(),
-                        queryResult == null ? "query result is null" : queryResult.getMessage());
-                continue;
-            }
-            boolean hasSuccessEvidence = payChannelService.existsAsyncSuccessEvidenceByOrderId(order.getId());
-            if (hasSuccessEvidence) {
-                skippedByEvidence++;
-                log.info("close timeout order skipped by success evidence, orderId={}", order.getId());
-                continue;
-            }
-            int updated = updateStatusIfCurrent(order.getId(), OrderStatusEnum.NotPay.getId(), OrderStatusEnum.Closed.getId());
-            if (updated > 0) {
-                closed++;
-                notifyBizOrderStatus(order, OrderStatusEnum.Closed.getId());
-                log.info("close timeout order success, orderId={}", order.getId());
-            }
-        }
-        log.info("close timeout order done, closed={}, skippedByEvidence={}, skippedByUncertain={}",
-                closed, skippedByEvidence, skippedByUncertain);
+        log.warn("closeTimeoutOrdersWithReconciliation in PayOrderServiceImpl is deprecated, " +
+                "please use PayOrderCloseReconcileService from scheduler flow");
     }
 
     private void notifyBizOrderStatus(PayOrder order, int status) {
