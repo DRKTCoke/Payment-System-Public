@@ -107,12 +107,23 @@
                 <div class="k">业务更新时间</div>
                 <div class="v">${(vipOrder.updateTime?string('yyyy-MM-dd HH:mm:ss'))!'-'}</div>
             </div>
+            <div class="item">
+                <div class="k">支付单ID(pay_order)</div>
+                <div class="v">${payOrderId!0}</div>
+            </div>
+            <div class="item">
+                <div class="k">支付单状态ID</div>
+                <div class="v" id="payOrderStatusIdText">${payOrderStatusId!'-'}</div>
+            </div>
         </div>
+
+        <input type="hidden" id="payOrderId" value="${payOrderId!0}">
 
         <div class="actions">
             <a class="btn" href="/vip/order/list">返回订单列表</a>
             <#if canContinuePay?? && canContinuePay>
                 <button class="btn" type="button" onclick="retryPay(${vipOrder.id})">继续支付</button>
+                <button class="btn" type="button" id="detailQueryBtn" onclick="queryPayStatus()">查询支付状态</button>
             <#else>
                 <a class="btn" href="/vip/order/toPay">再买一单</a>
             </#if>
@@ -129,6 +140,36 @@
                 return;
             }
             alert(resp && resp.msg ? resp.msg : '继续支付失败');
+        });
+    }
+
+    function queryPayStatus() {
+        var btn = $('#detailQueryBtn');
+        var payOrderId = Number($('#payOrderId').val() || 0);
+        if (!payOrderId) {
+            alert('支付单不存在，无法查询');
+            return;
+        }
+        btn.prop('disabled', true).text('查询中...');
+        $.post('/pay/order/query-status', {orderId: payOrderId}, function (resp) {
+            if (!resp || !resp.success) {
+                alert(resp && resp.msg ? resp.msg : '查询失败');
+                return;
+            }
+            var data = resp.data || {};
+            if (typeof data.localStatus !== 'undefined') {
+                $('#payOrderStatusIdText').text(data.localStatus);
+            }
+            if (data.localStatus === 1) {
+                alert('查询到支付成功，页面将刷新');
+                location.reload();
+                return;
+            }
+            alert(data.message || '状态已更新，请稍后刷新');
+        }).fail(function () {
+            alert('查询异常，请稍后重试');
+        }).always(function () {
+            btn.prop('disabled', false).text('查询支付状态');
         });
     }
 </script>
