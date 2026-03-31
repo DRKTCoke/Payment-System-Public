@@ -2,9 +2,11 @@ package com.xiaodada.pay.service.pay;
 
 
 import com.xiaodada.pay.intf.DO.PayCallbackDO;
+import com.xiaodada.pay.intf.DO.PaymentStatusQueryResultDO;
 import com.xiaodada.pay.intf.entity.PayOrder;
 import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
+import com.xiaodada.pay.intf.enums.QueryConclusionEnum;
 import com.xiaodada.pay.intf.mapper.PayOrderMapper;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
 import com.xiaodada.pay.intf.pay.PayOrderService;
