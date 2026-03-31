@@ -60,6 +60,7 @@
 
         <!-- 关键：不要让 freemarker 因为缺字段直接炸 -->
         <input type="hidden" id="orderStatusId" value="${order.status!0}">
+        <input type="hidden" id="payOrderId" value="${order.id!0}">
 
         <div class="hint" id="hintBox">
             <strong id="hintTitle">提示</strong>
@@ -70,6 +71,7 @@
 
         <div class="actions">
             <button class="btn primary" onclick="location.reload()">手动刷新</button>
+            <button class="btn" id="manualQueryBtn" onclick="manualQueryStatus()">查询最新状态</button>
             <#if (order.status!0) == 1>
                 <#if bizDetailUrl??>
                     <button class="btn" onclick="location.href='${bizDetailUrl}'">订单详情</button>
@@ -104,6 +106,59 @@
         var jumpBox = document.getElementById("jumpBox");
         var jumpCountdown = document.getElementById("jumpCountdown");
         var bizDetailUrl = "${(bizDetailUrl!'')?js_string}";
+        var manualQueryBtn = document.getElementById("manualQueryBtn");
+        var payOrderId = Number(document.getElementById("payOrderId").value || 0);
+        var querying = false;
+
+        window.manualQueryStatus = function () {
+            if (querying) {
+                return;
+            }
+            if (!payOrderId) {
+                alert("订单号异常，无法查询");
+                return;
+            }
+            querying = true;
+            manualQueryBtn.textContent = "查询中...";
+            manualQueryBtn.disabled = true;
+
+            var requestBody = "orderId=" + encodeURIComponent(payOrderId);
+            fetch("/pay/order/query-status", {
+                method: "POST",
+                headers: {"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"},
+                body: requestBody
+            }).then(function (resp) {
+                return resp.json();
+            }).then(function (resp) {
+                if (!resp || !resp.success) {
+                    alert(resp && resp.msg ? resp.msg : "查询失败");
+                    return;
+                }
+
+                var data = resp.data || {};
+                if (typeof data.localStatus === "number") {
+                    document.getElementById("orderStatusId").value = String(data.localStatus);
+                }
+                if (data.localStatusName) {
+                    document.getElementById("statusText").textContent = data.localStatusName;
+                }
+                if (data.message) {
+                    document.getElementById("hintBody").textContent = data.message;
+                }
+                if (data.localStatus === 1) {
+                    alert("查询到支付成功，页面将刷新。");
+                    location.reload();
+                    return;
+                }
+                alert(data.message || "已刷新最新状态");
+            }).catch(function () {
+                alert("查询异常，请稍后重试");
+            }).finally(function () {
+                querying = false;
+                manualQueryBtn.textContent = "查询最新状态";
+                manualQueryBtn.disabled = false;
+            });
+        };
 
         function setupBizJump() {
             if (!bizDetailUrl || !jumpBox || !jumpCountdown) {
@@ -154,6 +209,7 @@
 
         // ====== 按你的枚举：0未支付、1已支付、5失败 ======
         if (statusId === 1) {
+            manualQueryBtn.style.display = "none";
             setUI("ok", "状态：已支付", "支付成功", "支付完成", "支付已确认，可以安全离开本页面。");
             poll.textContent = "无需刷新";
             setupBizJump();
