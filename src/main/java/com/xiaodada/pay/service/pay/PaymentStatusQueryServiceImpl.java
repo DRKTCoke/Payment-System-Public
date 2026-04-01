@@ -66,8 +66,11 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
 
         PayChannelAudit outAudit = payChannelService.loadLatestOutByOrderId(orderId);
         if (outAudit == null) {
-            resultDO.setQueryConclusion(QueryConclusionEnum.UNKNOWN);
-            resultDO.setMessage("no channel out audit for current order");
+            // 关单判定规则：
+            // 1. 没有 Out 流水，说明订单未真正触达渠道域，可直接按未支付处理。
+            // 2. 有 Out 流水时，才依赖渠道查单结果决定是否关闭。
+            resultDO.setQueryConclusion(QueryConclusionEnum.NOT_PAID);
+            resultDO.setMessage("no channel out audit for current order, treat as not paid");
             return resultDO;
         }
 

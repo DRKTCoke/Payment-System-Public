@@ -47,14 +47,14 @@ public class PayOrderCloseReconcileService {
             PaymentStatusQueryResultDO queryResult = paymentStatusQueryService
                     .queryAndReconcileByOrderId(order.getId(), "close-timeout-job");
             if (queryResult != null && queryResult.getLocalStatus() == OrderStatusEnum.PaySuccess.getId()) {
-                log.info("close timeout order skipped by channel query paid, orderId={}", order.getId());
+                log.info("close timeout order skipped, local status already paid after reconciliation, orderId={}", order.getId());
                 continue;
             }
             if (queryResult == null
                     || (queryResult.getQueryConclusion() != QueryConclusionEnum.NOT_PAID
                     && queryResult.getQueryConclusion() != QueryConclusionEnum.CLOSED)) {
                 skippedByUncertain++;
-                log.warn("close timeout order skipped by uncertain query conclusion, orderId={}, conclusion={}, message={}",
+                log.warn("close timeout order skipped, query result still uncertain, orderId={}, conclusion={}, message={}",
                         order.getId(),
                         queryResult == null ? null : queryResult.getQueryConclusion(),
                         queryResult == null ? "query result is null" : queryResult.getMessage());
@@ -63,7 +63,7 @@ public class PayOrderCloseReconcileService {
             boolean hasSuccessEvidence = payChannelService.existsAsyncSuccessEvidenceByOrderId(order.getId());
             if (hasSuccessEvidence) {
                 skippedByEvidence++;
-                log.info("close timeout order skipped by success evidence, orderId={}", order.getId());
+                log.info("close timeout order skipped, async success evidence exists, orderId={}", order.getId());
                 continue;
             }
             int updated = payOrderMapper.updateStatusIfCurrent(order.getId(), OrderStatusEnum.NotPay.getId(), OrderStatusEnum.Closed.getId());
