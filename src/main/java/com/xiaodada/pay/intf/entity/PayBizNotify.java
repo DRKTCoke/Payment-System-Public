@@ -18,6 +18,7 @@ public class PayBizNotify {
     private int userId;
     private String callbackUrl;
     private String amount;
+    private int status;
     private int notifyStatus;
     private int notifyCount;
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")

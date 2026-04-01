@@ -102,6 +102,7 @@ public class PayOrderServiceImpl implements PayOrderService {
                 order.getBizOrderId(),
                 order.getUserId(),
                 order.getAmount().toString(),
+                OrderStatusEnum.PaySuccess.getId(),
                 order.getCallbackUrl(),
                 ret,
                 syncSuccess

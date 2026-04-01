@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS `yike_pay_biz_notify` (
   `UserId` int NOT NULL COMMENT '用户ID',
   `Amount` varchar(32) NOT NULL COMMENT '回调金额(字符串保存，避免精度序列化差异)',
   `CallbackUrl` varchar(256) NOT NULL COMMENT '业务回调地址',
+  `Status` int NOT NULL COMMENT '业务通知状态值，如支付成功/已关闭',
   `NotifyStatus` tinyint NOT NULL DEFAULT 0 COMMENT '0-待通知 1-成功 2-重试中 3-最终失败',
   `NotifyCount` tinyint NOT NULL DEFAULT 0 COMMENT '已通知次数',
   `NextNotifyTime` datetime DEFAULT NULL COMMENT '下次通知时间',

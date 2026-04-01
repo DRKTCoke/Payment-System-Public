@@ -26,6 +26,7 @@ public class PayBizCallbackRetryService {
                                                  int bizOrderId,
                                                  int userId,
                                                  String amount,
+                                                 int status,
                                                  String callbackUrl,
                                                  String lastResponse,
                                                  boolean syncSuccess) {
@@ -39,6 +40,7 @@ public class PayBizCallbackRetryService {
         notify.setBizOrderId(bizOrderId);
         notify.setUserId(userId);
         notify.setAmount(amount);
+        notify.setStatus(status);
         notify.setCallbackUrl(callbackUrl);
         notify.setLastResponse(lastResponse);
         if (syncSuccess) {
@@ -72,6 +74,7 @@ public class PayBizCallbackRetryService {
         map.put("bizOrderId", String.valueOf(notify.getBizOrderId()));
         map.put("amount", notify.getAmount());
         map.put("userId", String.valueOf(notify.getUserId()));
+        map.put("status", String.valueOf(notify.getStatus()));
         String ret;
         try {
             ret = HttpClientUtils.executePostHttpClientUTF("http://127.0.0.1:8080" + notify.getCallbackUrl(), map);

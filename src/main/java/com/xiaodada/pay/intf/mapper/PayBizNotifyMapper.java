@@ -17,8 +17,8 @@ public interface PayBizNotifyMapper {
     @Select("select * from yike_pay_biz_notify where PayOrderId = #{payOrderId} limit 1")
     PayBizNotify loadByPayOrderId(int payOrderId);
 
-    @Insert("insert into yike_pay_biz_notify(PayOrderId,BizId,BizOrderId,UserId,Amount,CallbackUrl,NotifyStatus,NotifyCount,NextNotifyTime,LastResponse,AddTime,UpdateTime) " +
-            "values(#{payOrderId},#{bizId},#{bizOrderId},#{userId},#{amount},#{callbackUrl},#{notifyStatus},#{notifyCount},#{nextNotifyTime},#{lastResponse},now(),now())")
+    @Insert("insert into yike_pay_biz_notify(PayOrderId,BizId,BizOrderId,UserId,Amount,CallbackUrl,Status,NotifyStatus,NotifyCount,NextNotifyTime,LastResponse,AddTime,UpdateTime) " +
+            "values(#{payOrderId},#{bizId},#{bizOrderId},#{userId},#{amount},#{callbackUrl},#{status},#{notifyStatus},#{notifyCount},#{nextNotifyTime},#{lastResponse},now(),now())")
     @Options(useGeneratedKeys = true, keyColumn = "id", keyProperty = "id")
     int insert(PayBizNotify notify);
 

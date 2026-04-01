@@ -33,6 +33,8 @@ public class PayOrderCloseReconcileService {
     private PayChannelService payChannelService;
     @Resource
     private PayOrderMapper payOrderMapper;
+    @Resource
+    private PayBizCallbackRetryService payBizCallbackRetryService;
 
     public void closeTimeoutOrdersWithReconciliation() {
         Instant now = Instant.now();
@@ -91,5 +93,18 @@ public class PayOrderCloseReconcileService {
             ret = "EXCEPTION:" + e.getMessage();
         }
         log.info("biz status callback ret={}, payOrderId={}, status={}", ret, order.getId(), status);
+
+        boolean syncSuccess = BizCallbackAckHelper.isSuccessAck(ret);
+        payBizCallbackRetryService.recordSyncCallbackResultIfAbsent(
+                order.getId(),
+                order.getBizId(),
+                order.getBizOrderId(),
+                order.getUserId(),
+                order.getAmount().toString(),
+                status,
+                order.getCallbackUrl(),
+                ret,
+                syncSuccess
+        );
     }
 }
