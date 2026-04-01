@@ -57,8 +57,11 @@ public class PayEngineServiceImpl implements PayEngineService {
         if(totalEngine == null){
             return true;
         }
-        //2 更新主指令,更新子指令
-        updateStatusByMainEngineId(callbackDO.getKeyId(), OrderStatusEnum.PaySuccess, "");
+        //2 更新主指令/子指令。
+        // 若本层已成功，仍继续向下游补偿，避免链路在 unipay/order 处残留中间态。
+        if (totalEngine.getStatus() != OrderStatusEnum.PaySuccess.getId()) {
+            updateStatusByMainEngineId(callbackDO.getKeyId(), OrderStatusEnum.PaySuccess, "");
+        }
 
         callbackDO.setKeyId(totalEngine.getUnipayId());
         return payUnipayService.orderCallback(callbackDO);

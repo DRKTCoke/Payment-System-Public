@@ -41,6 +41,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
 
 
 @Controller
@@ -157,9 +159,31 @@ public class PayOrderController extends BaseController{
             return ResponseDO.fail("无权查询该订单");
         }
 
-        PaymentStatusQueryResultDO resultDO = paymentStatusQueryService
-                .queryAndReconcileByOrderId(orderId, "user-manual");
-        return ResponseDO.success(resultDO);
+        try {
+            PaymentStatusQueryResultDO resultDO = paymentStatusQueryService
+                    .queryAndReconcileByOrderId(orderId, "user-manual");
+            Map<String, Object> data = new HashMap<String, Object>();
+            if (resultDO != null) {
+                data.put("orderId", resultDO.getOrderId());
+                data.put("localStatus", resultDO.getLocalStatus());
+                data.put("localStatusName", resultDO.getLocalStatusName());
+                data.put("reconciled", resultDO.isReconciled());
+                data.put("queryConclusion", resultDO.getQueryConclusion());
+                data.put("message", resultDO.getMessage());
+            } else {
+                data.put("orderId", orderId);
+                data.put("localStatus", order.getStatus());
+                data.put("localStatusName", OrderStatusEnum.getById(order.getStatus()) == null ? "UNKNOWN"
+                        : OrderStatusEnum.getById(order.getStatus()).getName());
+                data.put("reconciled", false);
+                data.put("queryConclusion", null);
+                data.put("message", "查询结果为空，请稍后重试");
+            }
+            return ResponseDO.success(data);
+        } catch (Exception e) {
+            log.error("manual query status failed, orderId={}, userId={}", orderId, userId, e);
+            return ResponseDO.fail("查询支付状态失败，请稍后重试");
+        }
     }
 
 

@@ -52,17 +52,16 @@ public class PayUnipayServiceImpl implements PayUnipayService {
         //1 keyid, unipay
         PayUnipay unipay = loadById(callbackDO.getKeyId());
 
-        //2 如果有成功的，那是
-        if(unipay == null || unipay.getStatus() == OrderStatusEnum.PaySuccess.getId()){
+        //2 不存在则返回；若本层已成功，仍继续向订单域补偿，避免 order 卡在未支付。
+        if(unipay == null){
             log.info("pay unipay is wrong");
             return true;
         }
 
-        //3 更新 0-》1
-        unipay.setStatus(OrderStatusEnum.PaySuccess.getId());
-        int updated = updateStatusIfNotPay(unipay);
-        if (updated == 0) {
-            return true;
+        //3 更新 0-》1。若已是成功态，则跳过本层更新但继续推进下游。
+        if (unipay.getStatus() != OrderStatusEnum.PaySuccess.getId()) {
+            unipay.setStatus(OrderStatusEnum.PaySuccess.getId());
+            updateStatusIfNotPay(unipay);
         }
 
         //4 回调 payOrder

@@ -2,11 +2,9 @@ package com.xiaodada.pay.service.pay;
 
 
 import com.xiaodada.pay.intf.DO.PayCallbackDO;
-import com.xiaodada.pay.intf.DO.PaymentStatusQueryResultDO;
 import com.xiaodada.pay.intf.entity.PayOrder;
 import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
-import com.xiaodada.pay.intf.enums.QueryConclusionEnum;
 import com.xiaodada.pay.intf.mapper.PayOrderMapper;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
 import com.xiaodada.pay.intf.pay.PayOrderService;
@@ -109,12 +107,6 @@ public class PayOrderServiceImpl implements PayOrderService {
                 syncSuccess
         );
         return true;
-    }
-
-    @Override
-    public void closeTimeoutOrdersWithReconciliation() {
-        log.warn("closeTimeoutOrdersWithReconciliation in PayOrderServiceImpl is deprecated, " +
-                "please use PayOrderCloseReconcileService from scheduler flow");
     }
 
     private void notifyBizOrderStatus(PayOrder order, int status) {

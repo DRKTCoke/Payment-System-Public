@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
+import java.net.SocketTimeoutException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -55,8 +56,26 @@ public class AlipayTradeGateway implements ThirdPartyTradeGateway {
             return toResult(response, outAudit.getTradeNo());
         } catch (Exception e) {
             log.error("alipay query failed, tradeNo={}", outAudit.getTradeNo(), e);
+            if (isTimeoutException(e)) {
+                return ChannelTradeQueryResultDO.timeout("alipay query timeout");
+            }
             return ChannelTradeQueryResultDO.fail("alipay query exception: " + e.getMessage());
         }
+    }
+
+    private boolean isTimeoutException(Throwable throwable) {
+        Throwable current = throwable;
+        while (current != null) {
+            if (current instanceof SocketTimeoutException) {
+                return true;
+            }
+            String message = current.getMessage();
+            if (message != null && message.toLowerCase().contains("timed out")) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     private ChannelTradeQueryResultDO toResult(AlipayTradeQueryResponse response, String merchantTradeNo) {

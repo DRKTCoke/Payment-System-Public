@@ -71,11 +71,25 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
             return resultDO;
         }
 
+        if (payChannelService.existsAsyncSuccessEvidenceByOrderId(orderId)) {
+            triggerEngineCallback(outAudit);
+            PayOrder latest = payOrderMapper.loadById(orderId);
+            fillLocalStatus(resultDO, latest == null ? order.getStatus() : latest.getStatus());
+            resultDO.setReconciled(true);
+            resultDO.setQueryConclusion(QueryConclusionEnum.SUCCESS);
+            resultDO.setMessage("local async success evidence found, callback triggered");
+            return resultDO;
+        }
+
         ChannelTradeQueryResultDO channelResult = channelTradeQueryService.queryByOutAudit(outAudit);
         resultDO.setChannelResult(channelResult);
         if (channelResult == null || !channelResult.isQuerySuccess()) {
             resultDO.setQueryConclusion(QueryConclusionEnum.ERROR);
-            resultDO.setMessage(channelResult == null ? "channel query result is null" : channelResult.getMessage());
+            if (channelResult != null && channelResult.isTimeout()) {
+                resultDO.setMessage("支付渠道查询超时，请稍后重试");
+            } else {
+                resultDO.setMessage(channelResult == null ? "channel query result is null" : channelResult.getMessage());
+            }
             return resultDO;
         }
 
@@ -154,7 +168,9 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
         inAudit.setTradeNo(outAudit.getTradeNo());
         inAudit.setOutTradeNo(channelResult.getChannelTradeNo());
         inAudit.setSource(PaySourceEnum.AsynIn.getId());
-        inAudit.setMsg("reconcile:" + operator);
+        //暂不设置明确Msg
+        //inAudit.setMsg("reconcile:" + operator);
+        inAudit.setMsg("success");
         inAudit.setUserIp("system");
         inAudit.setPartnerId(outAudit.getPartnerId());
         try {

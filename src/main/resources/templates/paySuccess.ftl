@@ -109,6 +109,8 @@
         var manualQueryBtn = document.getElementById("manualQueryBtn");
         var payOrderId = Number(document.getElementById("payOrderId").value || 0);
         var querying = false;
+        var timer = null;
+        var autoRefreshStopped = false;
 
         window.manualQueryStatus = function () {
             if (querying) {
@@ -119,6 +121,7 @@
                 return;
             }
             querying = true;
+            stopAutoRefresh();
             manualQueryBtn.textContent = "查询中...";
             manualQueryBtn.disabled = true;
 
@@ -159,6 +162,15 @@
                 manualQueryBtn.disabled = false;
             });
         };
+
+        function stopAutoRefresh() {
+            if (timer) {
+                clearInterval(timer);
+                timer = null;
+            }
+            autoRefreshStopped = true;
+            poll.textContent = "手动查询中，已暂停自动刷新";
+        }
 
         function setupBizJump() {
             if (!bizDetailUrl || !jumpBox || !jumpCountdown) {
@@ -238,9 +250,13 @@
 
         poll.textContent = times + "/" + maxTimes;
 
-        var timer = setInterval(function () {
+        timer = setInterval(function () {
             times++;
             poll.textContent = times + "/" + maxTimes;
+
+            if (querying || autoRefreshStopped) {
+                return;
+            }
 
             if (times >= maxTimes) {
                 clearInterval(timer);

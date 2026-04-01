@@ -118,6 +118,7 @@
         </div>
 
         <input type="hidden" id="payOrderId" value="${payOrderId!0}">
+        <input type="hidden" id="bizOrderId" value="${vipOrder.id!0}">
 
         <div class="actions">
             <a class="btn" href="/vip/order/list">返回订单列表</a>
@@ -145,22 +146,22 @@
 
     function queryPayStatus() {
         var btn = $('#detailQueryBtn');
-        var payOrderId = Number($('#payOrderId').val() || 0);
-        if (!payOrderId) {
+        var bizOrderId = Number($('#bizOrderId').val() || 0);
+        if (!bizOrderId) {
             alert('支付单不存在，无法查询');
             return;
         }
         btn.prop('disabled', true).text('查询中...');
-        $.post('/pay/order/query-status', {orderId: payOrderId}, function (resp) {
+        $.post('/vip/order/ajax/queryPayStatus', {bizOrderId: bizOrderId}, function (resp) {
             if (!resp || !resp.success) {
                 alert(resp && resp.msg ? resp.msg : '查询失败');
                 return;
             }
             var data = resp.data || {};
-            if (typeof data.localStatus !== 'undefined') {
-                $('#payOrderStatusIdText').text(data.localStatus);
+            if (typeof data.payOrderStatus !== 'undefined') {
+                $('#payOrderStatusIdText').text(data.payOrderStatus);
             }
-            if (data.localStatus === 1) {
+            if (data.bizStatus === 1 || data.payOrderStatus === 1) {
                 alert('查询到支付成功，页面将刷新');
                 location.reload();
                 return;

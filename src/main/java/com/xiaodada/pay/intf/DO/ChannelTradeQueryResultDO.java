@@ -10,6 +10,7 @@ import lombok.ToString;
 @ToString
 public class ChannelTradeQueryResultDO {
     private boolean querySuccess;
+    private boolean timeout;
     private ChannelTradeStatusEnum tradeStatus;
     private String channelTradeNo;
     private String merchantTradeNo;
@@ -21,6 +22,12 @@ public class ChannelTradeQueryResultDO {
         result.setQuerySuccess(false);
         result.setTradeStatus(ChannelTradeStatusEnum.UNKNOWN);
         result.setMessage(message);
+        return result;
+    }
+
+    public static ChannelTradeQueryResultDO timeout(String message) {
+        ChannelTradeQueryResultDO result = fail(message);
+        result.setTimeout(true);
         return result;
     }
 }

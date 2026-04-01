@@ -20,6 +20,7 @@ import com.xiaodada.pay.controller.utils.CookieUtil;
 import com.xiaodada.pay.controller.utils.IPUtil;
 import com.xiaodada.pay.controller.utils.UserUtils;
 import com.xiaodada.pay.intf.DO.PayBizInfoDO;
+import com.xiaodada.pay.intf.DO.PaymentStatusQueryResultDO;
 import com.xiaodada.pay.intf.DO.ResponseDO;
 import com.xiaodada.pay.intf.UserService;
 import com.xiaodada.pay.intf.VipOrderService;
@@ -32,6 +33,7 @@ import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
 import com.xiaodada.pay.intf.enums.PlatformEnum;
 import com.xiaodada.pay.intf.pay.PayOrderService;
+import com.xiaodada.pay.intf.pay.PaymentStatusQueryService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
 import com.xiaodada.pay.intf.utils.JsonUtils;
 import com.xiaodada.pay.intf.utils.security.MD5Signature;
@@ -67,6 +69,9 @@ public class VipOrderController extends BaseController{
 
     @Resource
     private PayOrderService payOrderService;
+
+    @Resource
+    private PaymentStatusQueryService paymentStatusQueryService;
 
     @GetMapping("/toPay")
     public String toPay( Model model, HttpServletRequest request) throws Exception {
@@ -240,6 +245,47 @@ public class VipOrderController extends BaseController{
         return ResponseDO.fail("退款功能建设中，后续补充真实退款逻辑", bizOrderId);
     }
 
+    @PostMapping("/ajax/queryPayStatus")
+    @ResponseBody
+    public ResponseDO queryPayStatus(int bizOrderId, HttpServletRequest request) throws Exception {
+        int userId = UserUtils.dealuser(DOMAIN, request);
+        if (userId == 0) {
+            return ResponseDO.fail(NOT_LOGIN);
+        }
+
+        VipOrder vipOrder = vipOrderService.loadById(bizOrderId);
+        if (vipOrder == null || vipOrder.getUserId() != userId) {
+            return ResponseDO.fail("业务订单不存在");
+        }
+
+        PayOrder payOrder = payOrderService.loadByBizIdAndBizOrderId(BizEnum.VIP, bizOrderId);
+        if (payOrder == null || payOrder.getUserId() != userId) {
+            return ResponseDO.fail("支付单不存在");
+        }
+
+        PaymentStatusQueryResultDO resultDO = null;
+        if (payOrder.getStatus() == OrderStatusEnum.NotPay.getId()) {
+            resultDO = paymentStatusQueryService.queryAndReconcileByOrderId(payOrder.getId(), "biz-detail-manual");
+            payOrder = payOrderService.loadById(payOrder.getId());
+        }
+
+        boolean bizUpdated = syncBizOrderStatusFromPayOrder(vipOrder, payOrder);
+
+        Map<String, Object> data = new HashMap<String, Object>();
+        data.put("bizOrderId", vipOrder.getId());
+        data.put("bizStatus", vipOrder.getStatus());
+        data.put("payOrderId", payOrder.getId());
+        data.put("payOrderStatus", payOrder.getStatus());
+        data.put("bizUpdated", bizUpdated);
+        if (resultDO != null) {
+            data.put("queryConclusion", resultDO.getQueryConclusion());
+            data.put("message", resultDO.getMessage());
+        } else {
+            data.put("message", "支付单已是终态，已按业务域视角同步结果");
+        }
+        return ResponseDO.success(data);
+    }
+
     private boolean isExpired(java.util.Date addTime, long windowMillis) {
         if (addTime == null) {
             return true;
@@ -269,6 +315,25 @@ public class VipOrderController extends BaseController{
         }
 
         return "";
+    }
+
+    private boolean syncBizOrderStatusFromPayOrder(VipOrder vipOrder, PayOrder payOrder) {
+        if (vipOrder == null || payOrder == null) {
+            return false;
+        }
+        if (payOrder.getStatus() == OrderStatusEnum.PaySuccess.getId()
+                && vipOrder.getStatus() != OrderStatusEnum.PaySuccess.getId()) {
+            vipOrder.setStatus(OrderStatusEnum.PaySuccess.getId());
+            vipOrderService.update(vipOrder);
+            return true;
+        }
+        if (payOrder.getStatus() == OrderStatusEnum.Closed.getId()
+                && vipOrder.getStatus() == OrderStatusEnum.NotPay.getId()) {
+            vipOrder.setStatus(OrderStatusEnum.Closed.getId());
+            vipOrderService.update(vipOrder);
+            return true;
+        }
+        return false;
     }
 
     @PostMapping("/orderCallback")
