@@ -68,10 +68,10 @@ public class PayOrderCloseReconcileService {
                 log.info("close timeout order skipped, async success evidence exists, orderId={}", order.getId());
                 continue;
             }
-            int updated = payOrderMapper.updateStatusIfCurrent(order.getId(), OrderStatusEnum.NotPay.getId(), OrderStatusEnum.Closed.getId());
+            int updated = payOrderMapper.updateStatusIfCurrent(order.getId(), OrderStatusEnum.NotPay.getId(), OrderStatusEnum.Cancelled.getId());
             if (updated > 0) {
                 closed++;
-                notifyBizOrderStatus(order, OrderStatusEnum.Closed.getId());
+                notifyBizOrderStatus(order, OrderStatusEnum.Cancelled.getId());
                 log.info("close timeout order success, orderId={}", order.getId());
             }
         }

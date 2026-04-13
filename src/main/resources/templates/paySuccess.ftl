@@ -219,12 +219,26 @@
         var statusId = Number(statusIdRaw);
         if (!Number.isFinite(statusId)) statusId = 0;
 
-        // ====== 按你的枚举：0未支付、1已支付、5失败 ======
+        // ====== 按你的枚举：0未支付、1已支付、3已取消、4已关闭、5失败 ======
         if (statusId === 1) {
             manualQueryBtn.style.display = "none";
             setUI("ok", "状态：已支付", "支付成功", "支付完成", "支付已确认，可以安全离开本页面。");
             poll.textContent = "无需刷新";
             setupBizJump();
+            return;
+        }
+
+        if (statusId === 3) {
+            manualQueryBtn.style.display = "none";
+            setUI("fail", "状态：已取消", "订单已取消", "已取消", "订单因超时被取消，如三方渠道回调晚到，系统会继续修正状态。");
+            poll.textContent = "无需刷新";
+            return;
+        }
+
+        if (statusId === 4) {
+            manualQueryBtn.style.display = "none";
+            setUI("fail", "状态：已关闭", "订单已关闭", "已关闭", "订单已关闭，当前不再继续支付。");
+            poll.textContent = "无需刷新";
             return;
         }
 

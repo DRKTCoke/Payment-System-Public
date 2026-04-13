@@ -4,7 +4,8 @@ package com.xiaodada.pay.intf.enums;
 public enum OrderStatusEnum {
 
     NotPay(0, "未支付"),
-	Closed(3, "已关闭"),
+	Cancelled(3, "已取消"),
+	Closed(4, "已关闭"),
 	PayFail(5, "支付失败"),
 	PaySuccess(1, "已支付");
 

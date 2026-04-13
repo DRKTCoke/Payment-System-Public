@@ -16,18 +16,13 @@
 
 package com.xiaodada.pay.controller;
 
-import com.xiaodada.pay.controller.utils.CookieUtil;
 import com.xiaodada.pay.controller.utils.IPUtil;
 import com.xiaodada.pay.controller.utils.UserUtils;
 import com.xiaodada.pay.intf.DO.PayBizInfoDO;
 import com.xiaodada.pay.intf.DO.PaymentStatusQueryResultDO;
 import com.xiaodada.pay.intf.DO.ResponseDO;
-import com.xiaodada.pay.intf.UserService;
 import com.xiaodada.pay.intf.VipOrderService;
-import com.xiaodada.pay.intf.constants.CookieConstant;
-import com.xiaodada.pay.intf.constants.KeyConstant;
 import com.xiaodada.pay.intf.entity.PayOrder;
-import com.xiaodada.pay.intf.entity.User;
 import com.xiaodada.pay.intf.entity.VipOrder;
 import com.xiaodada.pay.intf.enums.BizEnum;
 import com.xiaodada.pay.intf.enums.OrderStatusEnum;
@@ -36,9 +31,7 @@ import com.xiaodada.pay.intf.pay.PayOrderService;
 import com.xiaodada.pay.intf.pay.PaymentStatusQueryService;
 import com.xiaodada.pay.intf.utils.HttpClientUtils;
 import com.xiaodada.pay.intf.utils.JsonUtils;
-import com.xiaodada.pay.intf.utils.security.MD5Signature;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.StringUtils;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,7 +41,6 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -327,9 +319,9 @@ public class VipOrderController extends BaseController{
             vipOrderService.update(vipOrder);
             return true;
         }
-        if (payOrder.getStatus() == OrderStatusEnum.Closed.getId()
+        if (payOrder.getStatus() == OrderStatusEnum.Cancelled.getId()
                 && vipOrder.getStatus() == OrderStatusEnum.NotPay.getId()) {
-            vipOrder.setStatus(OrderStatusEnum.Closed.getId());
+            vipOrder.setStatus(OrderStatusEnum.Cancelled.getId());
             vipOrderService.update(vipOrder);
             return true;
         }
@@ -345,9 +337,9 @@ public class VipOrderController extends BaseController{
         }
 
         int callbackStatus = infoDO.getStatus() == null ? OrderStatusEnum.PaySuccess.getId() : infoDO.getStatus();
-        if (callbackStatus == OrderStatusEnum.Closed.getId()) {
+        if (callbackStatus == OrderStatusEnum.Cancelled.getId()) {
             if (order.getStatus() == OrderStatusEnum.NotPay.getId()) {
-                order.setStatus(OrderStatusEnum.Closed.getId());
+                order.setStatus(OrderStatusEnum.Cancelled.getId());
                 vipOrderService.update(order);
             }
         } else if (callbackStatus == OrderStatusEnum.PaySuccess.getId()) {

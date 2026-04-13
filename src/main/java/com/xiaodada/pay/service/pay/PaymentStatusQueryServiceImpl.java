@@ -55,7 +55,7 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
         if (order.getStatus() != OrderStatusEnum.NotPay.getId()) {
             if (order.getStatus() == OrderStatusEnum.PaySuccess.getId()) {
                 resultDO.setQueryConclusion(QueryConclusionEnum.SUCCESS);
-            } else if (order.getStatus() == OrderStatusEnum.Closed.getId()) {
+            } else if (order.getStatus() == OrderStatusEnum.Cancelled.getId()) {
                 resultDO.setQueryConclusion(QueryConclusionEnum.CLOSED);
             } else {
                 resultDO.setQueryConclusion(QueryConclusionEnum.UNKNOWN);
