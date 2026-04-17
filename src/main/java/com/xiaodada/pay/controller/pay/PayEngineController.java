@@ -151,6 +151,7 @@ public class PayEngineController extends BaseController{
         channelDO.setPayMethod(unipayDO.getPayMethod());
         channelDO.setUserId(unipayDO.getUserId());
         channelDO.setUnipayId(engineId);
+        channelDO.setUserIp(unipayDO.getUserIp());
 
         String json = JsonUtils.toStr(channelDO);
         Map<String, String> map = JsonUtils.convert2Map(json);

@@ -33,6 +33,14 @@ public interface PayChannelMapper {
     PayChannelAudit loadLatestByOrderAndSource(@Param("orderId") int orderId,
                                                @Param("source") int source);
 
+    @Select("select out_audit.* from yike_pay_channel_audit out_audit " +
+            "join yike_pay_channel_audit async_audit on out_audit.TradeNo = async_audit.TradeNo " +
+            "where out_audit.OrderId=#{orderId} and out_audit.Source=#{outSource} and async_audit.Source=#{asyncSource} " +
+            "order by async_audit.id desc limit 1")
+    PayChannelAudit loadLatestSuccessOutByOrderId(@Param("orderId") int orderId,
+                                                  @Param("outSource") int outSource,
+                                                  @Param("asyncSource") int asyncSource);
+
     @Select("select * from yike_pay_channel_audit where EngineId=#{engineId} and OrderId=#{orderId} and PayChannel=#{payChannel} and PayMethod=#{payMethod} and Source=#{source} order by id desc limit 1")
     PayChannelAudit loadAsyncInByEngineOrderChannelMethod(@Param("engineId") int engineId,
                                                           @Param("orderId") int orderId,

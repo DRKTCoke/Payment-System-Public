@@ -17,4 +17,5 @@ public class PayUnipayDO {
     private BigDecimal amount;
     private String couponNum;
     private int unipayId;
+    private String userIp;
 }

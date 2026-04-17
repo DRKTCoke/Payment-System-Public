@@ -51,6 +51,12 @@ public class PayChannelController extends BaseController {
         }
 
         String data = strategy.pay(channelDO);
+        if (data == null) {
+            return ResponseDO.fail("支付发起失败");
+        }
+        if (data.startsWith("ERROR:")) {
+            return ResponseDO.fail(data.substring("ERROR:".length()));
+        }
         return ResponseDO.success(data);
     }
 
@@ -129,10 +135,18 @@ public class PayChannelController extends BaseController {
                                HttpServletResponse response) throws IOException {
         response.setCharacterEncoding("UTF-8");
         response.setContentType("text/html;charset=UTF-8");
-        response.getWriter().write("<html><body><h3>微信支付(模拟)</h3>"
+        response.getWriter().write("<html><body style='font-family:sans-serif;padding:24px;'>"
+                + "<h2>微信支付(模拟收银台)</h2>"
                 + "<p>tradeNo=" + tradeNo + "</p>"
                 + "<p>orderId=" + orderId + "</p>"
-                + "<p>已完成渠道Out审计落库，当前为联调占位页。</p>"
+                + "<p>该页面用于本地模拟微信 H5 支付，不依赖真实商户资质。</p>"
+                + "<p><a href='/pay/notify/weixin/mock/success?tradeNo=" + tradeNo + "&orderId=" + orderId + "' "
+                + "style='display:inline-block;padding:10px 16px;background:#07C160;color:#fff;text-decoration:none;border-radius:6px;'>"
+                + "模拟支付成功</a></p>"
+                + "<p><a href='/pay/order/success/" + orderId + "' "
+                + "style='display:inline-block;padding:10px 16px;background:#f3f3f3;color:#333;text-decoration:none;border-radius:6px;'>"
+                + "返回支付结果页</a></p>"
+                + "<p>若不点击“模拟支付成功”，主动查单会返回 WAITING。</p>"
                 + "</body></html>");
         response.getWriter().flush();
     }

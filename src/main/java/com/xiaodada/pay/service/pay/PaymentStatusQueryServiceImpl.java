@@ -64,6 +64,22 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
             return resultDO;
         }
 
+        if (payChannelService.existsAsyncSuccessEvidenceByOrderId(orderId)) {
+            PayChannelAudit successOutAudit = payChannelService.loadLatestSuccessOutByOrderId(orderId);
+            if (successOutAudit == null) {
+                resultDO.setQueryConclusion(QueryConclusionEnum.ERROR);
+                resultDO.setMessage("async success evidence found but matched out audit missing");
+                return resultDO;
+            }
+            triggerEngineCallback(successOutAudit);
+            PayOrder latest = payOrderMapper.loadById(orderId);
+            fillLocalStatus(resultDO, latest == null ? order.getStatus() : latest.getStatus());
+            resultDO.setReconciled(true);
+            resultDO.setQueryConclusion(QueryConclusionEnum.SUCCESS);
+            resultDO.setMessage("local async success evidence found, callback triggered");
+            return resultDO;
+        }
+
         PayChannelAudit outAudit = payChannelService.loadLatestOutByOrderId(orderId);
         if (outAudit == null) {
             // 关单判定规则：
@@ -71,16 +87,6 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
             // 2. 有 Out 流水时，才依赖渠道查单结果决定是否关闭。
             resultDO.setQueryConclusion(QueryConclusionEnum.NOT_PAID);
             resultDO.setMessage("no channel out audit for current order, treat as not paid");
-            return resultDO;
-        }
-
-        if (payChannelService.existsAsyncSuccessEvidenceByOrderId(orderId)) {
-            triggerEngineCallback(outAudit);
-            PayOrder latest = payOrderMapper.loadById(orderId);
-            fillLocalStatus(resultDO, latest == null ? order.getStatus() : latest.getStatus());
-            resultDO.setReconciled(true);
-            resultDO.setQueryConclusion(QueryConclusionEnum.SUCCESS);
-            resultDO.setMessage("local async success evidence found, callback triggered");
             return resultDO;
         }
 

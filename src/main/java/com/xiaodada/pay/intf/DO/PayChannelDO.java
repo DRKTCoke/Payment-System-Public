@@ -17,4 +17,5 @@ public class PayChannelDO {
 	private int payPlatform;
 	private int unipayId;
 	private BigDecimal amount;
+	private String userIp;
 }

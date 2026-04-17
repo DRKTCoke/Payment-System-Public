@@ -109,6 +109,7 @@ public class PayUnipayController extends BaseController{
         if (unipayDO != null) {
             // userId 只能以会话用户为准，避免请求参数伪造
             unipayDO.setUserId(loginUserId);
+            unipayDO.setUserIp(IPUtil.getRequestIP(request));
         }
 
         //1 参数检验

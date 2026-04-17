@@ -226,7 +226,6 @@ public class AlipayNotifyController extends BaseController {
             boolean ok = payEngineService.orderCallback(callbackDO);
             log.info("payEngine callback result={}, tradeNo={}, orderId={}, engineId={}",
                     ok, tradeNo, auditOut.getOrderId(), auditOut.getEngineId());
-
             // 对支付宝：只要验签过且我们处理过/已落库，就 SUCCESS（避免重试风暴）
             return SUCCESS;
         } catch (Exception e) {

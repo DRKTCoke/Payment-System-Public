@@ -90,11 +90,19 @@ public class AlipayTradeGateway implements ThirdPartyTradeGateway {
         }
 
         result.setQuerySuccess(response.isSuccess());
+        result.setRawCode(response.getCode());
+        result.setRawSubCode(response.getSubCode());
         result.setRawStatus(response.getTradeStatus());
         result.setChannelTradeNo(response.getTradeNo());
         result.setMessage(response.isSuccess() ? response.getMsg() : response.getSubMsg());
 
         if (!response.isSuccess()) {
+            if ("ACQ.TRADE_NOT_EXIST".equalsIgnoreCase(response.getSubCode())) {
+                result.setQuerySuccess(true);
+                result.setTradeStatus(ChannelTradeStatusEnum.WAITING);
+                result.setMessage(response.getSubMsg());
+                return result;
+            }
             result.setTradeStatus(ChannelTradeStatusEnum.UNKNOWN);
             return result;
         }

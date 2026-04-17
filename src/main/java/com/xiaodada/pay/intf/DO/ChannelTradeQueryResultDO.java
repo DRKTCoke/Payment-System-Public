@@ -12,6 +12,8 @@ public class ChannelTradeQueryResultDO {
     private boolean querySuccess;
     private boolean timeout;
     private ChannelTradeStatusEnum tradeStatus;
+    private String rawCode;
+    private String rawSubCode;
     private String channelTradeNo;
     private String merchantTradeNo;
     private String rawStatus;
