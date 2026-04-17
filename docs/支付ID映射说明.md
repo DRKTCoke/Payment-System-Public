@@ -26,7 +26,47 @@
 
 ---
 
-## 3. 时序图（Mermaid）
+## 3. 多级映射表（答辩速看版）
+
+### 3.1 分层映射关系
+
+| 层级 | 领域对象 | 本层主键 | 上游关联字段 | 指向对象 | 主要作用 |
+|---|---|---|---|---|---|
+| 第 1 层 | `PayOrder` | `payOrderId = PayOrder.id` | `bizId + bizOrderId` | 业务订单 | 支付中心主单，承载最终支付结果 |
+| 第 2 层 | `PayUnipay` | `unipayId = PayUnipay.id` | `PayUnipay.orderId` | `PayOrder.id` | 表示一次统一支付意图 |
+| 第 3 层 | `PayEngine` | `engineId = PayEngine.id` | `PayEngine.unipayId` | `PayUnipay.id` | 表示一次支付执行编排实例 |
+| 第 4 层 | `PayChannelAudit` | `PayChannelAudit.id` | `PayChannelAudit.engineId` | `PayEngine.id` | 记录渠道请求与回调事实 |
+| 第 5 层 | `yike_pay_biz_notify` | 通知记录主键 | `payOrderId` | `PayOrder.id` | 记录支付结果通知业务端的状态 |
+
+### 3.2 四个核心 ID 的直接关系
+
+| 名称 | 实际字段 | 所属表 | 与上一层关系 | 说明 |
+|---|---|---|---|---|
+| `payOrderId` | `PayOrder.id` | `yike_pay_order` | 由 `bizId + bizOrderId` 映射生成 | 支付中心主订单号 |
+| `orderId` | `PayUnipay.orderId` / `PayEngine.orderId` / 其他跨域透传字段 | 跨域关联字段 | 本质上等于 `payOrderId` | 链路中常用的订单关联字段名 |
+| `unipayId` | `PayUnipay.id` | `yike_pay_unipay` | 归属某个 `orderId/payOrderId` | 一次支付意图 |
+| `engineId` | `PayEngine.id` | `yike_pay_engine` | 归属某个 `unipayId` | 一次支付执行实例 |
+
+### 3.3 正向与反向查找关系
+
+| 场景 | 查找链路 |
+|---|---|
+| 正向建链 | `payOrderId/orderId -> unipayId -> engineId` |
+| 回调反查 | `tradeNo -> engineId -> unipayId -> payOrderId` |
+
+### 3.4 快速理解
+
+| 你手里有什么 | 下一步能找到什么 |
+|---|---|
+| `bizId + bizOrderId` | `payOrderId` |
+| `payOrderId/orderId` | `unipayId` |
+| `unipayId` | `engineId` |
+| `engineId` | 渠道审计记录、`tradeNo` |
+| `tradeNo` | `engineId -> unipayId -> payOrderId` |
+
+---
+
+## 4. 时序图（Mermaid）
 
 ```mermaid
 sequenceDiagram
@@ -61,7 +101,7 @@ sequenceDiagram
 
 ---
 
-## 4. 快速判断口诀
+## 5. 快速判断口诀
 
 - 看“业务订单”用 `payOrderId/orderId`。
 - 看“统一支付实例”用 `unipayId`。
