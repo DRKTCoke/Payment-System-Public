@@ -35,6 +35,11 @@ public interface PayOrderMapper {
                               @Param("expectedStatus") int expectedStatus,
                               @Param("targetStatus") int targetStatus);
 
+    @Update("update yike_pay_order set SuccessTradeNo = #{successTradeNo}, SuccessNotifyChannel = #{successNotifyChannel}, UpdateTime=now() where id = #{id}")
+    int updateSuccessMeta(@Param("id") int id,
+                          @Param("successTradeNo") String successTradeNo,
+                          @Param("successNotifyChannel") Integer successNotifyChannel);
+
 
     @Select("select * from yike_pay_order where BizId=#{bizId} and BizOrderId=#{bizOrderId} order by id desc limit 1")
     PayOrder loadByBizIdAndBizOrderId(@Param("bizId") int bizId, @Param("bizOrderId")int bizOrderId);

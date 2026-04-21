@@ -48,6 +48,11 @@ public class AlipayPagePayStrategy implements PayStrategy {
         log.info("alipay Page pay (sandbox/openapi)");
 
         try {
+            String expireCheckError = validateExpireAt(channelDO.getExpireAt());
+            if (expireCheckError != null) {
+                return "ERROR:" + expireCheckError;
+            }
+
             PayChannelAudit latestOut = payChannelService.loadLatestOutByOrderChannelMethod(
                     channelDO.getUserId(), channelDO.getOrderId(), channelDO.getPayChannel(), channelDO.getPayMethod()
             );
@@ -57,7 +62,7 @@ public class AlipayPagePayStrategy implements PayStrategy {
                 if (diff >= 0 && diff <= REUSE_WINDOW_MILLIS && asyncIn == null) {
                     log.info("reuse tradeNo for re-pay click, tradeNo={}, orderId={}, diffMs={}",
                             latestOut.getTradeNo(), channelDO.getOrderId(), diff);
-                    return buildPagePayForm(latestOut.getTradeNo(), latestOut.getPayAmount(), channelDO.getOrderId());
+                    return buildPagePayForm(latestOut.getTradeNo(), latestOut.getPayAmount(), channelDO.getOrderId(), channelDO.getExpireAt());
                 }
             }
 
@@ -80,14 +85,14 @@ public class AlipayPagePayStrategy implements PayStrategy {
             channelAudit.setPartnerId(alipayProperties.getAppId());
             payChannelService.insert(channelAudit);
 
-            return buildPagePayForm(tradeNO, channelAudit.getPayAmount(), channelAudit.getOrderId());
+            return buildPagePayForm(tradeNO, channelAudit.getPayAmount(), channelAudit.getOrderId(), channelDO.getExpireAt());
         } catch (Exception e) {
             log.error("fail to create alipay page pay", e);
             return null;
         }
     }
 
-    private String buildPagePayForm(String tradeNo, BigDecimal payAmount, int orderId) throws Exception {
+    private String buildPagePayForm(String tradeNo, BigDecimal payAmount, int orderId, Long expireAt) throws Exception {
         String notifyUrl = alipayProperties.getNotifyBaseUrl() + "/pay/notify/alipay";
         String returnUrl = alipayProperties.getReturnBaseUrl() + "/pay/order/success/" + orderId;
         BigDecimal amount = payAmount.setScale(2, BigDecimal.ROUND_HALF_UP);
@@ -111,8 +116,36 @@ public class AlipayPagePayStrategy implements PayStrategy {
         biz.put("total_amount", amount.toPlainString());
         biz.put("subject", "订单编号:" + orderId);
         biz.put("product_code", "FAST_INSTANT_TRADE_PAY");
+        String timeoutExpress = buildTimeoutExpress(expireAt);
+        if (timeoutExpress != null) {
+            biz.put("timeout_express", timeoutExpress);
+        }
         req.setBizContent(new ObjectMapper().writeValueAsString(biz));
 
         return client.pageExecute(req).getBody();
+    }
+
+    private String buildTimeoutExpress(Long expireAt) {
+        if (expireAt == null) {
+            return null;
+        }
+        long remainMillis = expireAt - System.currentTimeMillis();
+        if (remainMillis <= 0) {
+            return null;
+        }
+        long remainMinutes = (remainMillis + 60_000L - 1) / 60_000L;
+        return Math.max(1L, remainMinutes) + "m";
+    }
+
+    private String validateExpireAt(Long expireAt) {
+        if (expireAt == null) {
+            log.warn("alipay pay missing expireAt");
+            return "支付请求缺少失效时间";
+        }
+        if (expireAt <= System.currentTimeMillis()) {
+            log.warn("alipay pay expired, expireAt={}", expireAt);
+            return "订单已过期，请重新下单";
+        }
+        return null;
     }
 }

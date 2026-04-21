@@ -65,6 +65,8 @@ public class PayUnipayServiceImpl implements PayUnipayService {
         }
 
         //4 回调 payOrder
+        callbackDO.setNotifyChannel(unipay.getPayChannel());
+        callbackDO.setNotifyMethod(unipay.getPayMethod());
         callbackDO.setKeyId(unipay.getOrderId());
         return payOrderService.orderCallback(callbackDO);
     }

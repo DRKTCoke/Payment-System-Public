@@ -18,4 +18,5 @@ public class PayChannelDO {
 	private int unipayId;
 	private BigDecimal amount;
 	private String userIp;
+    private Long expireAt;
 }

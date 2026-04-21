@@ -28,4 +28,6 @@ public class PayOrder {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date updateTime;
     private String userIp;
+    private String successTradeNo;
+    private Integer successNotifyChannel;
 }

@@ -13,4 +13,6 @@ public class PayCallbackDO {
     private int orderId;
     private int keyId; //unipayID, enginId
     private boolean isPayed;
+    private int notifyChannel;
+    private int notifyMethod;
 }

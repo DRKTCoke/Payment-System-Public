@@ -46,6 +46,11 @@ public class PayChannelServiceImpl implements PayChannelService {
     }
 
     @Override
+    public java.util.List<PayChannelAudit> listOutByOrderId(int orderId) {
+        return payChannelMapper.listByOrderAndSource(orderId, PaySourceEnum.Out.getId());
+    }
+
+    @Override
     public PayChannelAudit loadLatestSuccessOutByOrderId(int orderId) {
         return payChannelMapper.loadLatestSuccessOutByOrderId(
                 orderId,

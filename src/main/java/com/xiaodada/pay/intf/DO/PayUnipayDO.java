@@ -18,4 +18,5 @@ public class PayUnipayDO {
     private String couponNum;
     private int unipayId;
     private String userIp;
+    private Long expireAt;
 }

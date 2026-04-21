@@ -80,8 +80,8 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
             return resultDO;
         }
 
-        PayChannelAudit outAudit = payChannelService.loadLatestOutByOrderId(orderId);
-        if (outAudit == null) {
+        java.util.List<PayChannelAudit> outAudits = payChannelService.listOutByOrderId(orderId);
+        if (outAudits == null || outAudits.isEmpty()) {
             // 关单判定规则：
             // 1. 没有 Out 流水，说明订单未真正触达渠道域，可直接按未支付处理。
             // 2. 有 Out 流水时，才依赖渠道查单结果决定是否关闭。
@@ -90,37 +90,54 @@ public class PaymentStatusQueryServiceImpl implements PaymentStatusQueryService 
             return resultDO;
         }
 
-        ChannelTradeQueryResultDO channelResult = channelTradeQueryService.queryByOutAudit(outAudit);
-        resultDO.setChannelResult(channelResult);
-        if (channelResult == null || !channelResult.isQuerySuccess()) {
-            resultDO.setQueryConclusion(QueryConclusionEnum.ERROR);
-            if (channelResult != null && channelResult.isTimeout()) {
-                resultDO.setMessage("支付渠道查询超时，请稍后重试");
-            } else {
-                resultDO.setMessage(channelResult == null ? "channel query result is null" : channelResult.getMessage());
+        boolean seenWaiting = false;
+        boolean seenClosed = false;
+        ChannelTradeQueryResultDO lastResult = null;
+        for (PayChannelAudit outAudit : outAudits) {
+            ChannelTradeQueryResultDO channelResult = channelTradeQueryService.queryByOutAudit(outAudit);
+            lastResult = channelResult;
+            if (channelResult == null || !channelResult.isQuerySuccess()) {
+                if (channelResult != null && channelResult.isTimeout()) {
+                    resultDO.setChannelResult(channelResult);
+                    resultDO.setQueryConclusion(QueryConclusionEnum.ERROR);
+                    resultDO.setMessage("支付渠道查询超时，请稍后重试");
+                    return resultDO;
+                }
+                continue;
             }
-            return resultDO;
+
+            if (channelResult.getTradeStatus() == ChannelTradeStatusEnum.SUCCESS) {
+                resultDO.setChannelResult(channelResult);
+                ensureAsyncAudit(outAudit, channelResult, operator);
+                triggerEngineCallback(outAudit);
+                PayOrder latest = payOrderMapper.loadById(orderId);
+                fillLocalStatus(resultDO, latest == null ? order.getStatus() : latest.getStatus());
+                resultDO.setReconciled(true);
+                resultDO.setQueryConclusion(QueryConclusionEnum.SUCCESS);
+                resultDO.setMessage("channel says paid, callback triggered");
+                return resultDO;
+            }
+
+            if (channelResult.getTradeStatus() == ChannelTradeStatusEnum.WAITING) {
+                seenWaiting = true;
+            } else if (channelResult.getTradeStatus() == ChannelTradeStatusEnum.CLOSED) {
+                seenClosed = true;
+            }
         }
 
-        if (channelResult.getTradeStatus() == ChannelTradeStatusEnum.SUCCESS) {
-            ensureAsyncAudit(outAudit, channelResult, operator);
-            triggerEngineCallback(outAudit);
-            PayOrder latest = payOrderMapper.loadById(orderId);
-            fillLocalStatus(resultDO, latest == null ? order.getStatus() : latest.getStatus());
-            resultDO.setReconciled(true);
-            resultDO.setQueryConclusion(QueryConclusionEnum.SUCCESS);
-            resultDO.setMessage("channel says paid, callback triggered");
-            return resultDO;
-        }
-
-        if (channelResult.getTradeStatus() == ChannelTradeStatusEnum.CLOSED) {
-            resultDO.setQueryConclusion(QueryConclusionEnum.CLOSED);
-        } else if (channelResult.getTradeStatus() == ChannelTradeStatusEnum.WAITING) {
+        resultDO.setChannelResult(lastResult);
+        if (seenWaiting) {
             resultDO.setQueryConclusion(QueryConclusionEnum.NOT_PAID);
-        } else {
-            resultDO.setQueryConclusion(QueryConclusionEnum.UNKNOWN);
+            resultDO.setMessage("channel status=WAITING");
+            return resultDO;
         }
-        resultDO.setMessage("channel status=" + channelResult.getTradeStatus());
+        if (seenClosed && outAudits.size() > 0) {
+            resultDO.setQueryConclusion(QueryConclusionEnum.CLOSED);
+            resultDO.setMessage("channel status=CLOSED");
+            return resultDO;
+        }
+        resultDO.setQueryConclusion(QueryConclusionEnum.ERROR);
+        resultDO.setMessage(lastResult == null ? "channel query result is null" : lastResult.getMessage());
         return resultDO;
     }
 

@@ -38,6 +38,11 @@ public class PayChannelController extends BaseController {
     public ResponseDO toPay(PayChannelDO channelDO, HttpServletRequest request) {
         log.info("to pay channel (ajax), channelDO={}", channelDO);
 
+        ResponseDO expireResult = checkExpireAt(channelDO);
+        if (!expireResult.isSuccess()) {
+            return expireResult;
+        }
+
         ResponseDO idempotentResult = checkAsyncInIdempotent(channelDO);
         if (!idempotentResult.isSuccess()) {
             return idempotentResult;
@@ -73,6 +78,15 @@ public class PayChannelController extends BaseController {
                           HttpServletResponse response) throws Exception {
 
         log.info("to pay channel (page/html), channelDO={}", channelDO);
+
+        ResponseDO expireResult = checkExpireAt(channelDO);
+        if (!expireResult.isSuccess()) {
+            response.setCharacterEncoding("UTF-8");
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().write(expireResult.getMsg());
+            response.getWriter().flush();
+            return;
+        }
 
         ResponseDO idempotentResult = checkAsyncInIdempotent(channelDO);
         if (!idempotentResult.isSuccess()) {
@@ -125,6 +139,20 @@ public class PayChannelController extends BaseController {
                     channelDO.getUnipayId(), channelDO.getOrderId(), channelDO.getPayChannel(),
                     channelDO.getPayMethod(), asyncIn.getId());
             return ResponseDO.fail("订单已支付，请勿重复发起支付");
+        }
+        return ResponseDO.success(null);
+    }
+
+    private ResponseDO checkExpireAt(PayChannelDO channelDO) {
+        if (channelDO.getExpireAt() == null) {
+            log.warn("channel pay missing expireAt, orderId={}, payChannel={}, payMethod={}",
+                    channelDO.getOrderId(), channelDO.getPayChannel(), channelDO.getPayMethod());
+            return ResponseDO.fail("支付请求缺少失效时间");
+        }
+        if (channelDO.getExpireAt() <= System.currentTimeMillis()) {
+            log.warn("channel pay expired, orderId={}, payChannel={}, payMethod={}, expireAt={}",
+                    channelDO.getOrderId(), channelDO.getPayChannel(), channelDO.getPayMethod(), channelDO.getExpireAt());
+            return ResponseDO.fail("订单已过期，请重新下单");
         }
         return ResponseDO.success(null);
     }

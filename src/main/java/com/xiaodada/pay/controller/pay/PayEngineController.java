@@ -116,7 +116,6 @@ public class PayEngineController extends BaseController{
         PayEngine thirdPayEngine = generatePayEngine(unipayDO, userIp,unipayDO.getAmount(), EngineTypeEnum.ThirdPartPayCommand,
                 EngineStatusEnum.ThirdPartPayStart, OrderStatusEnum.NotPay, totalPayEngine.getId());
         payEngineService.insert(thirdPayEngine);
-
         return callChannel(unipayDO, totalPayEngine.getId());
     }
 
@@ -152,6 +151,7 @@ public class PayEngineController extends BaseController{
         channelDO.setUserId(unipayDO.getUserId());
         channelDO.setUnipayId(engineId);
         channelDO.setUserIp(unipayDO.getUserIp());
+        channelDO.setExpireAt(unipayDO.getExpireAt());
 
         String json = JsonUtils.toStr(channelDO);
         Map<String, String> map = JsonUtils.convert2Map(json);

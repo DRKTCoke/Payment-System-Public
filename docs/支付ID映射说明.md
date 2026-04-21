@@ -19,7 +19,7 @@
 2. 前端发起 `/pay/unipay/ajax/toPay` 时传 `orderId=payOrderId` + 渠道/方式。
 3. 统一支付域按“用户+订单+渠道+方式+未支付+时间窗”复用或新建 `PayUnipay`，得到 `unipayId`。
 4. 统一支付域调用指令域，把 `unipayId` 放入请求。
-5. 指令域复用或新建主指令，得到 `engineId`（`PayEngine.id`）。
+5. 指令域围绕当前 `unipayId` 复用或新建主指令，得到 `engineId`（`PayEngine.id`）。
 6. 指令域调用渠道域时，把 `engineId` 写入 `PayChannelAudit.engineId`。
 7. 渠道异步回调时，先通过 `tradeNo` 找到 Out 审计，再拿到 `engineId` 回推指令域。
 8. 指令域再回推统一支付域（`unipayId`），统一支付域再回推订单域（`orderId/payOrderId`）。
@@ -34,7 +34,7 @@
 |---|---|---|---|---|---|
 | 第 1 层 | `PayOrder` | `payOrderId = PayOrder.id` | `bizId + bizOrderId` | 业务订单 | 支付中心主单，承载最终支付结果 |
 | 第 2 层 | `PayUnipay` | `unipayId = PayUnipay.id` | `PayUnipay.orderId` | `PayOrder.id` | 表示一次统一支付意图 |
-| 第 3 层 | `PayEngine` | `engineId = PayEngine.id` | `PayEngine.unipayId` | `PayUnipay.id` | 表示一次支付执行编排实例 |
+| 第 3 层 | `PayEngine` | `engineId = PayEngine.id` | `PayEngine.unipayId` | `PayUnipay.id` | 表示一次支付尝试对应的执行编排实例，不承担订单级最终收敛 |
 | 第 4 层 | `PayChannelAudit` | `PayChannelAudit.id` | `PayChannelAudit.engineId` | `PayEngine.id` | 记录渠道请求与回调事实 |
 | 第 5 层 | `yike_pay_biz_notify` | 通知记录主键 | `payOrderId` | `PayOrder.id` | 记录支付结果通知业务端的状态 |
 

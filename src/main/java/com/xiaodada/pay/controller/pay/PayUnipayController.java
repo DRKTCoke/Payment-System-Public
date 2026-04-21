@@ -44,6 +44,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
+import java.util.Date;
 import java.util.Map;
 
 
@@ -118,6 +119,7 @@ public class PayUnipayController extends BaseController{
             log.info("123" + ret);
             return ResponseDO.fail(ret);
         }
+        unipayDO.setExpireAt(calculateExpireAt(unipayDO.getOrderId()));
 
         //2 Redis 幂等：5 秒内同用户+同订单+同渠道+同方式只允许一个请求进入
         String lockKey = String.format("pay:init:unipay:%s:%d:%d:%d:%d",
@@ -238,6 +240,13 @@ public class PayUnipayController extends BaseController{
         }
         return SUCCESS;
 
+    }
+
+    private long calculateExpireAt(int orderId) {
+        PayOrder payOrder = payOrderService.loadById(orderId);
+        Date baseTime = payOrder != null ? payOrder.getAddTime() : null;
+        long baseMillis = baseTime != null ? baseTime.getTime() : System.currentTimeMillis();
+        return baseMillis + UNIPAY_REUSE_WINDOW_MILLIS;
     }
 
 }

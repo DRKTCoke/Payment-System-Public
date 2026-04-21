@@ -16,6 +16,8 @@ public interface PayChannelService {
 
     PayChannelAudit loadLatestOutByOrderId(int orderId);
 
+    java.util.List<PayChannelAudit> listOutByOrderId(int orderId);
+
     PayChannelAudit loadLatestSuccessOutByOrderId(int orderId);
 
     PayChannelAudit loadAsyncInByEngineOrderChannelMethod(int engineId, int orderId, int payChannel, int payMethod);
